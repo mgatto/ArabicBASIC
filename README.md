@@ -5,13 +5,13 @@
 <!-- *الحوسبة الآمنة بلغتك* -->
 ## برمجة آمنة بلغتك الأم
 
-A standalone **interpreter** for Arabic BASIC: programs use **Arabic keywords and identifiers** (and may use **Eastern Arabic–Indic digits** in numeric literals). The runtime is written in **Java** (ANTLR 4, Picocli) and ships as a JAR for any platform with a **Java 25+** runtime.
+A standalone **interpreter** for Arabic BASIC: programs use **Arabic keywords and identifiers** (and may use **Eastern Arabic–Indic digits** in numeric literals). The runtime is written in **Java** (ANTLR 4, Picocli). It ships as a native command-line program and a **desktop app** (an editor and interactive session in their own window), and as a JAR for any platform with a **Java 25+** runtime.
 
 ### Design Principles
 
 - Safe computing in your own language
 - A programming language should do what you mean
-- Whooly localized: The interpreter sets the JVM default locale to **Arabic** with the **`ar-u-nu-arab`** numbering extension so numeric formatting and related locale behavior align with Arabic contexts.
+- Wholly localized: numbers are printed with the Arabic locale **`ar-u-nu-arab`** (Eastern Arabic–Indic digits). The interpreter formats with that locale explicitly and never changes the JVM's default locale. Error messages are in Arabic or English: pick with `--locale ar` or `--locale en`.
 
 ---
 
@@ -48,7 +48,9 @@ arabicbasic path/to/script.bas
 cat path/to/script.bas | arabicbasic   # a piped script runs as one program
 ```
 
-`arabicbasic session` and `arabicbasic lsp` speak JSON-RPC over standard input and output. They are for editors and the planned desktop app, not for typing into. The interactive terminal REPL was removed; see [`docs/future/rtl-repl-options.md`](docs/future/rtl-repl-options.md) for why and for the plan.
+Run `arabicbasic` with no program, in a terminal, to open the desktop app. If the app is not installed, or there is no display (an SSH session, say), it prints the usage instead.
+
+`arabicbasic session` and `arabicbasic lsp` speak JSON-RPC over standard input and output. They are what the desktop app runs behind the scenes, and what an editor would connect to for diagnostics and completion; they are not for typing into. There is no interactive terminal REPL: terminals lay text out left to right, which breaks right-to-left input, so the interactive session lives in the desktop app. [`docs/future/rtl-repl-options.md`](docs/future/rtl-repl-options.md) has the reasoning and the design.
 
 Build details: [`docs/native-build-notes.md`](docs/native-build-notes.md).
 
@@ -89,30 +91,6 @@ Many **`test_*.bas`** files in **`examples/`** still use **legacy Latin** keywor
 
 ---
 
-## Running from the pre-built JAR
-
-A JAR may be provided under **`release/`** (for example `ArabicBASIC-1.0.0.jar`). From the **repository root**, if that artifact is a single “fat” JAR with dependencies, you can run:
-
-```bash
-java -cp release/ArabicBASIC-1.0.0.jar com.lisantra.arabicbasic.App examples/CONDITIONAL_Ar.bas
-```
-
-Enable debug output (parse/runtime diagnostics and end-of-run scope dump when implemented for your build):
-
-```bash
-java -cp release/ArabicBASIC-1.0.0.jar com.lisantra.arabicbasic.App --debug examples/CONDITIONAL_Ar.bas
-```
-
-CLI help:
-
-```bash
-java -cp release/ArabicBASIC-1.0.0.jar com.lisantra.arabicbasic.App -h
-```
-
-If `java` reports missing classes for ANTLR or Picocli, build the **jar-with-dependencies** from source (next section) and use `java -jar` instead of `-cp` with a thin JAR.
-
----
-
 ## Building from source (recommended for latest grammar)
 
 This project uses **Maven**. From the repository root:
@@ -141,11 +119,22 @@ With debug:
 java -jar target/ArabicBASIC-*-jar-with-dependencies.jar --debug examples/INPUT_Ar.bas
 ```
 
-Automated smoke tests (`examples/` Arabic scripts) run with:
+The Java tests (interpreter, language server, session protocol, and smoke tests of the Arabic scripts under `examples/`) run with:
 
 ```bash
 mvn test
 ```
+
+### The desktop app from source
+
+The desktop app is a [Tauri 2](https://tauri.app) window around a web UI, and lives in [`desktop/`](desktop/README.md) (needs Node 22+ and Rust). With the JAR built as above:
+
+```bash
+cd desktop && npm ci && npm --prefix ui ci
+npm run dev      # opens the app with hot reload; uses the JAR as its helper, so no GraalVM is needed
+```
+
+The web UI alone (editor and session in a browser tab, for development) is in [`desktop/ui/`](desktop/ui/README.md).
 
 ### In an IDE
 
@@ -155,7 +144,7 @@ Use the IDE’s Maven integration and run the **`package`** lifecycle on the pro
 
 ## What to expect
 
-- **Normal mode:** Program output goes to **stdout**; errors to **stderr**.
+- **Normal mode:** Program output goes to **stdout**; errors to **stderr**. A script given as a file can read INPUT from stdin (`arabicbasic prog.bas < answers.txt`); a script piped *in* on stdin uses up the input, so its INPUT statements report end of input.
 - **Debug mode (`-d` / `--debug`):** Extra diagnostics (e.g. ambiguous-parse warnings via ANTLR’s diagnostic listener when enabled in code) and, when wired in your tree, a dump of the global variable map after a successful run.
 
 Variables are global and mutable like classic BASIC; the Arabic samples illustrate typical usage.

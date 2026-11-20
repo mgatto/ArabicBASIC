@@ -21,8 +21,8 @@ public final class RuntimeMessages {
             BUNDLE,
             locale,
             RuntimeMessages.class.getClassLoader(),
-            // Don't fall back to the JVM default locale (App sets it to Arabic) before the
-            // English base bundle.
+            // Don't fall back to the JVM default locale before the English base bundle: it is
+            // whatever the machine is set to, and says nothing about which language was asked for.
             ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
   }
 

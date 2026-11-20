@@ -36,7 +36,7 @@ public class App implements Callable<Integer> {
       names = "--locale",
       descriptionKey = "localeParam",
       scope = CommandLine.ScopeType.INHERIT,
-      description = "Language tag for interpreter runtime error messages (e.g. en, en-US, ar). Default follows JVM locale after Arabic setup.")
+      description = "Language tag for interpreter runtime error messages (e.g. en, en-US, ar). Default is Arabic (ar).")
   private String messageLocaleTag;
 
   @CommandLine.Option(

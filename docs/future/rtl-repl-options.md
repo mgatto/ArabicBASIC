@@ -1,6 +1,6 @@
 # RTL-friendly REPL and editor: options and recommendation
 
-Status: approved plan (sections 8–10); implementation starts with Milestone 0. Written November 2026.
+Status: **implemented** (Milestones 0–6), with the verification gaps listed in section 13. Written and carried out in November 2026. Sections 1–7 are the reasoning that led to the design and are kept as written, so they describe the code as it was *before* the work (JLine REPL, hardcoded `System.out`); sections 8–10 hold the decisions and the milestone-by-milestone record; section 13 is what is still open.
 
 Direction chosen so far:
 
@@ -40,7 +40,9 @@ How the UI is built (reactive or not, Node or Java) doesn't matter. What matters
 
 A web page alone isn't enough, though: the **code editor component** inside it has to support RTL too (section 5.1).
 
-## 3. Current state of the code (relevant constraints)
+## 3. State of the code before this work (relevant constraints)
+
+*All of the problems below were fixed in Milestone 0; this is the starting point, not the present.*
 
 - **Output is hardcoded.** `InterpreterVisitor.visitPrint` writes directly to `System.out` (`InterpreterVisitor.java:738-820`). Debug traces also go to `System.out` (`if (showDebug) ...` throughout; `ExecutionEngine.java:56-57`).
 - **Input is hardcoded and buggy.** `visitInput` creates a new `BufferedReader(new InputStreamReader(System.in))` for every variable, using the platform default charset (`InterpreterVisitor.java:849`). Consequences:
@@ -408,16 +410,20 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 
 ### Milestone 6: documentation
 
-- Update `AGENTS.md` (structure, commands, `desktop/` build, no more JLine), `README`, and `docs/native-build-notes.md`.
-- Rewrite or remove `docs/rtl-marker-tutorial.md`, which shows the retired `"arabicbasic> " + RTL_MARK` approach.
-- Mark the decisions in this document as implemented.
+**Status: done.**
+
+- `AGENTS.md`: layout, commands, the desktop app and the desktop launcher, and three new gotchas that cost time during this work (native-image reflection metadata, the editor's tokenizer having to match the lexer, and the three position systems).
+- `README.md`: the desktop app and its installers, what bare `arabicbasic` does, why there is no terminal REPL, the locale wording (it said the interpreter *sets the JVM default locale*, which it no longer does), building the desktop app from source. Removed the "Running from the pre-built JAR" section, which described a `release/` folder that does not exist.
+- `--locale` help (English and Arabic): said the default "follows the JVM locale after Arabic setup"; it is Arabic.
+- `docs/native-build-notes.md`, `desktop/README.md`, `desktop/ui/README.md`, and this document were updated with each milestone.
+- **Left as they are, for you to decide:** `docs/rtl-marker-tutorial.md` and `docs/repl-friendly-syntax-errors-plan.md`. Both are marked as historical at the top, and describe the removed JLine REPL in the body. Deleting them loses the reasoning behind the marker workaround and the wording plan for syntax errors (which is still to be done); keeping them leaves text about code that no longer exists. `docs/project-health-audit.md` records a dated dependency audit that mentions JLine; it is a record, so it was not edited.
 
 ## 10. Verification
 
 - **Every milestone:** `mvn clean package` exits 0, `mvn test` passes, and at least one `examples/*_Ar.bas` runs from the fat JAR.
 - **From Milestone 1:** protocol and language-server tests pass in the JAR and, in CI, the native binary.
 - **From Milestone 3:** the UI's own unit tests pass.
-- **From Milestone 4:** the built app is checked by hand on each OS, including the rendering check above.
+- **From Milestone 4:** the built app is checked on each OS: by the in-view self-test (`npm run selftest`) where it can run, and by the hand checklist in `desktop/README.md` for what it cannot.
 
 ## 11. Deferred and later
 
@@ -427,11 +433,25 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 - Semantic-token highlighting in the web UI, if `@codemirror/lsp-client` gains support.
 - Linux `.rpm` and AppImage packages.
 
+## 13. What is still open
+
+The decisions in section 8 are all carried out. These are the gaps, in the order worth looking at them:
+
+1. **Nothing has run on GitHub.** `ci.yml` and the changed `release.yml` passed `actionlint` only. Push a branch first (CI runs on pull requests), then tag.
+2. **Linux and Windows are unbuilt and untested.** The `.deb`, the NSIS installer, and the Linux native builds were written from documentation. CI verifies them (package contents, install, the installed interpreter), but no one has seen them work. The WebView2 and WebKitGTK rendering check, the reason for choosing Tauri's risk in the first place, has not been done.
+3. **The desktop self-test only passes on macOS arm64**, and is non-blocking in CI until the other three platforms are seen to pass (`blocking:` in the `desktop-selftest` matrix).
+4. **Completion in the real macOS web view** is unexplained (see `desktop/README.md`, "Known issues"): the list opens in Chrome, but not under the self-test in WKWebView. Try typing in the real app.
+5. **Never done by a person:** typing with a real Arabic keyboard layout and input method; the native dialogs, menu clicks and close prompt (checklist in `desktop/README.md`); looking at the window (the screenshot permission was missing, so the layout was only measured).
+6. **Arabic text written by me needs a native speaker's review:** the interface strings (`desktop/ui/src/locales/ar.json`), the interpreter's new messages (`InterpreterMessages_ar.properties`: input ended, syntax error wrapper, undefined function, hover), the `--help` text for the subcommands, and the "desktop app could not be opened" message.
+7. **Syntax error wording** is still ANTLR's English inside a localized wrapper, shown as a squiggle message (`docs/repl-friendly-syntax-errors-plan.md`). It is the most visible rough edge in the editor.
+8. **Signing:** macOS needs the Apple secrets to be notarized (ad-hoc otherwise); the Windows installers are unsigned.
+9. **The icon is a placeholder** cropped from `media/arabicbasic.png`.
+
 ## 12. References
 
 **Project docs**
 
-- `docs/rtl-marker-tutorial.md` (outdated, see section 9)
+- `docs/rtl-marker-tutorial.md` (historical, see Milestone 6)
 - `docs/repl-friendly-syntax-errors-plan.md`
 - `docs/native-build-notes.md`
 - `docs/todo.md`
