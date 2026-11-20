@@ -55,7 +55,7 @@ final class ExecutionEngine {
       for (SyntaxDiagnostic d : syntaxErrors.diagnostics()) {
         DeclarationSite site =
             new DeclarationSite(d.line(), d.column(), d.endLine(), d.endColumn());
-        io.error(msgs.fullMessage(site, "error.syntaxError", d.message()));
+        io.error(msgs.fullMessage(site, "error.syntaxError", d.message()), site);
       }
       return 1;
     }

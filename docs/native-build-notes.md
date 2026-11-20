@@ -41,15 +41,19 @@ scripts/package-macos-pkg.sh 0.7.3 target/installer/ArabicBASIC-0.7.3-macos.pkg 
 | `--version` | `arabicbasic-version.properties` (Maven-filtered with the project version, registered in `reachability-metadata.json`) read by `ManifestVersionProvider`. Native binaries have no JAR manifest. |
 | Arabic locale data (`ar-u-nu-arab`, Arabic-Indic digits) | `-H:IncludeLocales=ar,en` in the `native` profile |
 | UTF-8 | `-Dfile.encoding=UTF-8` in the `native` profile |
+| LSP4J / Gson (`session` and `lsp`) | The JSON-RPC layer builds dynamic proxies for the service interfaces and reads and writes message classes through reflection, so they must be listed in `src/main/resources/META-INF/native-image/reachability-metadata.json`. A missing entry only fails at run time (`MissingReflectionRegistrationError`), so CI drives both subcommands of the real binary with `scripts/protocol-smoke.py`. |
 | ANTLR runtime, ICU4J | needed no extra metadata; ICU4J is only reached from `--unicode-map` |
 
 Verified locally on macOS arm64: `--version`, the `*_Ar.bas` examples, runtime and parse error messages for `--locale ar`, `en` and `en-US`, `--unicode-map` and a script piped on stdin all produce output identical to the JAR.
 
-If a future change adds reflection or resources, run the tracing agent to find what is missing:
+If a future change adds reflection, resources or new protocol message classes, regenerate the reflection entries by running the smoke test under the tracing agent, then merge the result into `reachability-metadata.json` (the agent's `resources` entries are a superset of the hand-written ones):
 
 ```bash
-java -agentlib:native-image-agent=config-merge-dir=src/main/resources/META-INF/native-image/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar examples/LOOP_Ar.bas
+java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar examples/LOOP_Ar.bas
+python3 scripts/protocol-smoke.py java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar
 ```
+
+Rebuild the native image and run `python3 scripts/protocol-smoke.py target/arabicbasic` to confirm. Use GraalVM CE 25 as `JAVA_HOME` for both the agent run and the build.
 
 ## Not yet verified (needs a human at a real terminal)
 
@@ -61,7 +65,7 @@ java -agentlib:native-image-agent=config-merge-dir=src/main/resources/META-INF/n
 `.github/workflows/release.yml` runs on a **pushed `v<semver>` tag whose commit is on `main`**, on **a published GitHub Release**, and on **manual dispatch** (`Actions > Release > Run workflow`).
 
 1. `verify`: `mvn test`, and the release tag must equal `v<pom version>` (or a `-prerelease` suffix of it).
-2. `native`: 3-runner matrix with `graalvm/setup-graalvm` (**GraalVM Community Edition**, free of redistribution restrictions), `mvn -Pnative package`, then a smoke test (the native output is compared with the JAR on macOS).
+2. `native`: 3-runner matrix with `graalvm/setup-graalvm` (**GraalVM Community Edition**, free of redistribution restrictions), `mvn -Pnative package`, then a smoke test (the native output is compared with the JAR on macOS), a piped-script check, and `scripts/protocol-smoke.py`, which drives `session` and `lsp` on the real binary.
 3. `package-macos`: `lipo` merge, `.pkg`, optional signing and notarization.
 4. `package-windows`: Inno Setup installer, optional Authenticode signing, silent-install check.
 5. `publish`: `sha256sums.txt`, then `gh release upload --clobber` to the release.

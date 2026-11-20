@@ -266,7 +266,7 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 
 ### Milestone 0: Phase 0, interpreter groundwork (Java only, first)
 
-**Status: implemented** (uncommitted at the time of writing). Notes on how it landed:
+**Status: implemented**. Notes on how it landed:
 
 - `ReplSession.run(source, sourceName, token)` serves both the one-shot script runs (`App.runScript`) and the future session process; only `reset()` is kept from the old `:` commands.
 - Lexer errors now make a run fail, as parser errors always did; before, a stray unlexable character was printed but the program still ran.
@@ -293,6 +293,20 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 9. **Tests:** replace `AppReplModeTest` with tests for `ReplSession` using an in-memory `SessionIO`, plus tests for INPUT (including end of input), cancellation, syntax error collection and piped scripts. `ReplSyntaxHighlighterTest` becomes `TokenClassifierTest`.
 
 ### Milestone 1: command structure and `arabicbasic session`
+
+**Status: implemented**. Notes on how it landed:
+
+- **Wire protocol**, JSON-RPC 2.0 with `Content-Length` framing. Method names are `session/<method>`.
+  - From the app, requests: `session/run {source, name?}` returns `{status: "ok" | "error" | "cancelled"}` when the program finishes, and `session/reset` (both fail with `InvalidRequest` while a program runs; a second `run` is rejected the same way).
+  - From the app, notifications: `session/input {text}` (`null` or absent text means end of input), `session/stop`, `session/exit`. Closing stdin also ends the session.
+  - From the interpreter, notifications, in program order: `session/output {text}`, `session/error {text, range?}`, `session/debug {text}` (only with `--debug`), `session/inputRequest`. An INPUT prompt arrives as `output`, then `inputRequest`.
+  - `range` is `{line, column, endLine, endColumn}` in ANTLR's convention: lines 1-based, columns 0-based and counted in code points (not UTF-16 units), end exclusive. The CodeMirror adapter must convert.
+- `session` and `lsp` are Picocli subcommands of `arabicbasic`. `--locale` and `--debug` are inherited by `session`. They take over stdout for the protocol and redirect `System.out` to stderr.
+- `arabicbasic lsp` only completes the handshake and advertises full-text sync (Milestone 2 adds the features). Exit code follows the LSP rule: 0 after `shutdown` then `exit`, otherwise 1.
+- **Native image:** LSP4J needs reflection metadata (dynamic proxies for `SessionClient`/`LanguageClient`, and the message classes Gson reads). It was generated with the tracing agent while `scripts/protocol-smoke.py` ran, and merged into `reachability-metadata.json`. Because the agent only records what a run touched, **new protocol classes need the metadata regenerated** (see `docs/native-build-notes.md`). The GraalVM CE 25 build and the smoke test pass locally on macOS arm64; CI now runs the smoke test on each native build.
+- `SessionIO` gained `error(String, DeclarationSite)` so the session can send error ranges; console output ignores the range.
+- Tests: `SessionServerTest` and `ArabicBasicLanguageServerTest` drive real JSON-RPC over a loopback socket. `scripts/protocol-smoke.py` drives a real process, JAR or native.
+- Not done: bare `arabicbasic` on a terminal still prints usage; launching the desktop app is Milestone 4.
 
 - **Picocli:** root command plus the `lsp` and `session` subcommands. The root keeps `file`, `--debug`, `--locale` and `--unicode-map`.
 - **`session`:** JSON-RPC over stdio with `Content-Length` framing, through LSP4J's `jsonrpc` module. Messages:

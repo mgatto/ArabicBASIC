@@ -15,22 +15,28 @@ import java.util.Locale;
 import java.util.concurrent.Callable;
 
 @CommandLine.Command(
-    name = "run",
+    name = "arabicbasic",
     mixinStandardHelpOptions = true,
     versionProvider = ManifestVersionProvider.class,
-    resourceBundle = "Messages")
+    resourceBundle = "Messages",
+    subcommands = {ProtocolCommands.Session.class, ProtocolCommands.Lsp.class})
 public class App implements Callable<Integer> {
   @CommandLine.Parameters(index = "0", arity = "0..1", descriptionKey = "fileParam")
   private File file;
 
   @CommandLine.Option(
       names = {"-d", "--debug"},
-      descriptionKey = "debug"
+      descriptionKey = "debug",
+      scope = CommandLine.ScopeType.INHERIT
       //    description = "Print out the symbol table after running an ArabicBASIC script"
       )
   private boolean showDebug = false;
 
-  @CommandLine.Option(names = "--locale", descriptionKey = "localeParam", description = "Language tag for interpreter runtime error messages (e.g. en, en-US, ar). Default follows JVM locale after Arabic setup.")
+  @CommandLine.Option(
+      names = "--locale",
+      descriptionKey = "localeParam",
+      scope = CommandLine.ScopeType.INHERIT,
+      description = "Language tag for interpreter runtime error messages (e.g. en, en-US, ar). Default follows JVM locale after Arabic setup.")
   private String messageLocaleTag;
 
   @CommandLine.Option(
@@ -50,10 +56,7 @@ public class App implements Callable<Integer> {
   @Override
   public Integer call() throws Exception {
     try {
-      Locale messageLocaleOverride = null;
-      if (messageLocaleTag != null && !messageLocaleTag.isBlank()) {
-        messageLocaleOverride = parseMessageLocaleTag(messageLocaleTag.trim());
-      }
+      Locale messageLocaleOverride = messageLocale();
 
       if (unicodeMapFile != null) {
         return runUnicodeMap(unicodeMapFile.toPath());
@@ -88,6 +91,18 @@ public class App implements Callable<Integer> {
       System.err.println(e.getMessage());
       return 1;
     }
+  }
+
+  /** The {@code --locale} value, or {@code null} if it was not given. */
+  Locale messageLocale() {
+    if (messageLocaleTag == null || messageLocaleTag.isBlank()) {
+      return null;
+    }
+    return parseMessageLocaleTag(messageLocaleTag.trim());
+  }
+
+  boolean showDebug() {
+    return showDebug;
   }
 
   private static Locale parseMessageLocaleTag(String raw) {

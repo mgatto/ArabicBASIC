@@ -71,7 +71,11 @@ public final class ReplSession {
     } catch (ExecutionCancelledException e) {
       return RunStatus.CANCELLED;
     } catch (Exception e) {
-      io.error(e.getMessage() != null ? e.getMessage() : e.toString());
+      DeclarationSite site =
+          e instanceof ArabicBasicRuntimeException runtime
+              ? runtime.getDeclarationSite()
+              : DeclarationSite.UNKNOWN;
+      io.error(e.getMessage() != null ? e.getMessage() : e.toString(), site);
       if (showDebug) {
         StringWriter trace = new StringWriter();
         e.printStackTrace(new PrintWriter(trace));

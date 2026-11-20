@@ -40,7 +40,10 @@ Then open a new terminal and run:
 ```bash
 arabicbasic --version
 arabicbasic path/to/script.bas
+cat path/to/script.bas | arabicbasic   # a piped script runs as one program
 ```
+
+`arabicbasic session` and `arabicbasic lsp` speak JSON-RPC over standard input and output. They are for editors and the planned desktop app, not for typing into. The interactive terminal REPL was removed; see [`docs/future/rtl-repl-options.md`](docs/future/rtl-repl-options.md) for why and for the plan.
 
 Build details: [`docs/native-build-notes.md`](docs/native-build-notes.md).
 

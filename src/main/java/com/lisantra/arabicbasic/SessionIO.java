@@ -25,6 +25,15 @@ public interface SessionIO {
   /** User-facing error text, followed by a line break. */
   void error(String text);
 
+  /**
+   * User-facing error text with the source range it refers to ({@link DeclarationSite#UNKNOWN} when
+   * there is none). Front ends that can mark ranges, such as the desktop app, override this; the
+   * default ignores the range.
+   */
+  default void error(String text, DeclarationSite site) {
+    error(text);
+  }
+
   /** Interpreter trace output used by {@code --debug}, followed by a line break. */
   void debug(String text);
 

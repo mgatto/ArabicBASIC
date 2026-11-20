@@ -147,6 +147,21 @@ jobs:
             done
           fi
 
+      # `session` and `lsp` speak JSON-RPC through reflection (Gson, dynamic proxies), which
+      # Native Image needs registered. A missing registration only shows up at run time, so
+      # drive both subcommands of the real binary.
+      - name: Protocol smoke test (session and lsp)
+        shell: bash
+        run: python3 scripts/protocol-smoke.py "target/${{ matrix.exe }}"
+
+      # A script piped on stdin runs as one program.
+      - name: Piped script smoke test
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          out="$(printf 'اطبع ١\n' | "target/${{ matrix.exe }}")"
+          [ "$out" = "١" ] || { echo "unexpected output: $out"; exit 1; }
+
       - uses: actions/upload-artifact@v7
         with:
           name: native-${{ matrix.name }}
