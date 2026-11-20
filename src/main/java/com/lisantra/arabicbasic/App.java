@@ -3,15 +3,15 @@ package com.lisantra.arabicbasic;
 import com.lisantra.arabicbasic.debug.UnicodeDebugFormatter;
 import com.lisantra.arabicbasic.debug.UnicodeDebugInfo;
 import com.lisantra.arabicbasic.debug.UnicodeInspector;
-import org.antlr.v4.runtime.CharStreams;
 import picocli.CommandLine;
 
+import java.io.Console;
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.Callable;
 
 @CommandLine.Command(
@@ -39,14 +39,7 @@ public class App implements Callable<Integer> {
       descriptionKey = "unicodeMapParam")
   private File unicodeMapFile;
 
-  @CommandLine.Option(names = {"-r", "--repl"}, descriptionKey = "replParam")
-  private boolean replMode;
-
-  @CommandLine.Option(
-      names = {"--repl-history-file"},
-      paramLabel = "<file>",
-      descriptionKey = "replHistoryParam")
-  private File replHistoryFile;
+  @CommandLine.Spec private CommandLine.Model.CommandSpec spec;
 
   /**
    * Runs the main interpreter from the command line.
@@ -66,14 +59,18 @@ public class App implements Callable<Integer> {
         return runUnicodeMap(unicodeMapFile.toPath());
       }
 
-      if (replMode || file == null) {
-        return runRepl(
-            showDebug,
-            messageLocaleOverride,
-            replHistoryFile != null ? replHistoryFile.toPath() : null);
+      if (file != null) {
+        return runScript(file.toPath(), showDebug, messageLocaleOverride);
       }
 
-      return runScript(file.toPath(), showDebug, messageLocaleOverride);
+      /* No script file: a script piped or redirected on stdin runs as one program. On a terminal
+       * there is nothing to read, so show the usage instead. */
+      if (isInteractiveTerminal()) {
+        spec.commandLine().usage(System.err);
+        return 2;
+      }
+
+      return runStdinScript(showDebug, messageLocaleOverride, new ConsoleSessionIO());
     } catch (IllegalArgumentException e) {
       System.err.println(e.getMessage());
       return 2;
@@ -114,66 +111,60 @@ public class App implements Callable<Integer> {
 
   /**
    * @param messageLocaleOverride if non-null, used for interpreter {@link RuntimeMessages}; if
-   *     null, uses {@link Locale#getDefault()} after Arabic default is installed
+   *     null, Arabic is used
    */
   public static int runScript(Path source, boolean showDebug, Locale messageLocaleOverride) {
-    Locale previousDefault = Locale.getDefault();
+    return runScript(source, showDebug, messageLocaleOverride, new ConsoleSessionIO());
+  }
 
-    /* u-nu-Arab is required for arabic digits */
-    Locale arabicLocale =
-        new Locale.Builder()
-            .setLanguage("ar")
-            .setExtension(Locale.UNICODE_LOCALE_EXTENSION, "nu-arab")
-            .build();
-
-    Locale.setDefault(arabicLocale);
-
-    Locale messageLocale =
-        messageLocaleOverride != null ? messageLocaleOverride : Locale.getDefault();
-
-    /* we need separate tables: one for symbols and the other for variable states only = scope */
-    /* since BASIC scope is global, we don't need a stack, and a HashMap is great for fast lookup */
-    Map<String, Variable> globalScope = new LinkedHashMap<>();
-    // TODO wrap in a class: Scope {}? and provide methods like resolve() and define()?
-    // If so, then remember that Scope has one Symbol table.
-
+  /** Runs a script file with all input and output going through {@code io}. */
+  public static int runScript(
+      Path source, boolean showDebug, Locale messageLocaleOverride, SessionIO io) {
     try {
       String scriptText = Files.readString(source);
-      String sanitizedScript = BidiControlSanitizer.stripDirectionalMarks(scriptText);
-      int exitCode =
-          ExecutionEngine.runSource(
-              CharStreams.fromString(sanitizedScript, source.toString()),
-              arabicLocale,
-              messageLocale,
-              globalScope,
-              showDebug,
-              true);
-      return exitCode;
-    } catch (ArabicBasicRuntimeException e) {
-      System.err.println(e.getMessage());
-      if (showDebug) {
-        e.printStackTrace();
-      }
-
-      return 1;
+      return runText(scriptText, source.toString(), showDebug, messageLocaleOverride, io);
     } catch (Exception e) {
-      System.err.println(e.getMessage());
+      io.error(e.getMessage());
       if (showDebug) {
         e.printStackTrace();
       }
 
       return 1;
-    } finally {
-      Locale.setDefault(previousDefault);
     }
   }
 
-  static int runRepl(boolean showDebug, Locale messageLocaleOverride) {
-    return ReplRunner.runRepl(showDebug, messageLocaleOverride);
+  /**
+   * Reads all of {@link System#in} as one UTF-8 script and runs it. INPUT statements then find no
+   * input left and report end of input.
+   */
+  static int runStdinScript(boolean showDebug, Locale messageLocaleOverride, SessionIO io) {
+    try {
+      String scriptText = new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
+      return runText(scriptText, "<stdin>", showDebug, messageLocaleOverride, io);
+    } catch (IOException e) {
+      io.error(e.getMessage());
+      return 1;
+    }
   }
 
-  static int runRepl(boolean showDebug, Locale messageLocaleOverride, Path historyFileOverride) {
-    return ReplRunner.runRepl(showDebug, messageLocaleOverride, historyFileOverride);
+  private static int runText(
+      String scriptText,
+      String sourceName,
+      boolean showDebug,
+      Locale messageLocaleOverride,
+      SessionIO io) {
+    ReplSession session = new ReplSession(messageLocaleOverride, showDebug, true, io);
+    ReplSession.RunStatus status = session.run(scriptText, sourceName, new CancellationToken());
+    return status == ReplSession.RunStatus.OK ? 0 : 1;
+  }
+
+  /**
+   * True when attached to an interactive terminal. On Java 22+ {@link System#console()} is also
+   * non-null for redirected streams, so {@link Console#isTerminal()} is what tells them apart.
+   */
+  static boolean isInteractiveTerminal() {
+    Console console = System.console();
+    return console != null && console.isTerminal();
   }
 
   /**

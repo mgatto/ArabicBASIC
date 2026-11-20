@@ -28,7 +28,7 @@ class ComparisonTypingTest {
     ArabicBASICLexer lexer = new ArabicBASICLexer(CharStreams.fromString(source, "<test>"));
     ArabicBASIC parser = new ArabicBASIC(new CommonTokenStream(lexer));
     InterpreterVisitor visitor =
-        new InterpreterVisitor(arabicLocale(), messageLocale, globalScope, false);
+        new InterpreterVisitor(arabicLocale(), messageLocale, globalScope, false, new StringSessionIO(), new CancellationToken());
     visitor.visit(parser.program());
   }
 
@@ -37,7 +37,7 @@ class ComparisonTypingTest {
     ArabicBASICLexer lexer = new ArabicBASICLexer(CharStreams.fromString(source, "<test>"));
     ArabicBASIC parser = new ArabicBASIC(new CommonTokenStream(lexer));
     InterpreterVisitor visitor =
-        new InterpreterVisitor(arabicLocale(), messageLocale, globalScope, false);
+        new InterpreterVisitor(arabicLocale(), messageLocale, globalScope, false, new StringSessionIO(), new CancellationToken());
     return assertThrows(
         ArabicBasicRuntimeException.class, () -> visitor.visit(parser.program()), source);
   }

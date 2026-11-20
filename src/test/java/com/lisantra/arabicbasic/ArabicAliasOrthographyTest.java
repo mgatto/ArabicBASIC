@@ -24,7 +24,7 @@ class ArabicAliasOrthographyTest {
     ArabicBASICLexer lexer = new ArabicBASICLexer(CharStreams.fromString(source, "<test>"));
     ArabicBASIC parser = new ArabicBASIC(new CommonTokenStream(lexer));
     InterpreterVisitor visitor =
-        new InterpreterVisitor(arabicLocale(), Locale.ENGLISH, globalScope, false);
+        new InterpreterVisitor(arabicLocale(), Locale.ENGLISH, globalScope, false, new StringSessionIO(), new CancellationToken());
     visitor.visit(parser.program());
     return globalScope;
   }

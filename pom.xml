@@ -6,7 +6,6 @@
         <maven.compiler.release>25</maven.compiler.release>
         <antlr4.version>4.13.2</antlr4.version>
         <picocli.version>4.7.7</picocli.version>
-        <jline.version>4.4.8</jline.version>
         <!-- Plugin versions pinned for reproducible builds -->
         <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
@@ -40,11 +39,6 @@
             <groupId>com.ibm.icu</groupId>
             <artifactId>icu4j</artifactId>
             <version>78.3</version>
-        </dependency>
-        <dependency>
-            <groupId>org.jline</groupId>
-            <artifactId>jline</artifactId>
-            <version>${jline.version}</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -235,10 +229,6 @@
                             <buildArgs>
                                 <buildArg>-Dfile.encoding=UTF-8</buildArg>
                                 <buildArg>-H:IncludeLocales=ar,en</buildArg>
-                                <!-- JLine FFM terminal provider: silences the restricted-method warning. -->
-                                <buildArg>--enable-native-access=ALL-UNNAMED</buildArg>
-                                <!-- JLine FFM signal handler closes a shared Arena (REPL readLine). -->
-                                <buildArg>-H:+SharedArenaSupport</buildArg>
                             </buildArgs>
                         </configuration>
                     </plugin>
