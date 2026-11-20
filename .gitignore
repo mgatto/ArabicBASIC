@@ -1,6 +1,9 @@
 .envrc
 AGENTS.md
 
+# --- Desktop UI --- #
+node_modules/
+
 # --- Build (Maven) ---
 target/
 pom.xml.tag
@@ -82,3 +85,8 @@ $RECYCLE.BIN/
 # --- Local secrets / local tool config (never commit) ---
 .env
 opencode.json
+
+# --- Web UI (desktop/ui) ---
+desktop/ui/node_modules/
+desktop/ui/dist/
+desktop/ui/e2e/screenshots/

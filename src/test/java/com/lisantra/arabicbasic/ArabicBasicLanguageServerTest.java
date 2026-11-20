@@ -309,6 +309,27 @@ class ArabicBasicLanguageServerTest {
   }
 
   @Test
+  void completionIsTriggeredByEveryLetterAnIdentifierCanHave() throws Exception {
+    InitializeResult result = await(server.initialize(new InitializeParams()));
+    List<String> triggers = result.getCapabilities().getCompletionProvider().getTriggerCharacters();
+
+    // the lexer agrees: each trigger starts an identifier, and no other character in the Basic
+    // Multilingual Plane does (apart from the Latin ASCII ones, which editors handle themselves)
+    for (int c = 0; c <= 0xFFFF; c++) {
+      if (Character.isSurrogate((char) c) || c < 0x0600) {
+        continue;
+      }
+      String text = String.valueOf((char) c);
+      var lexer = new ArabicBASICLexer(org.antlr.v4.runtime.CharStreams.fromString(text));
+      lexer.removeErrorListeners();
+      var tokens = lexer.getAllTokens();
+      boolean startsIdentifier =
+          tokens.size() == 1 && tokens.getFirst().getType() == ArabicBASICLexer.IDENTIFIER;
+      assertEquals(startsIdentifier, triggers.contains(text), "U+" + Integer.toHexString(c));
+    }
+  }
+
+  @Test
   void completionKindsAndOrder() throws Exception {
     open("صار عدد = ١\nدالة مربع(س) = س * س\n\n");
 
@@ -380,13 +401,10 @@ class ArabicBasicLanguageServerTest {
   }
 
   @Test
-  void hoverOnAnUndefinedNameSaysSo() throws Exception {
+  void hoverOnAnUndefinedNameIsLeftToTheDiagnostic() throws Exception {
     open("اطبع س\n");
 
-    String text = hoverText(0, 5);
-
-    assertNotNull(text);
-    assertTrue(text.contains("Not defined before this point."), () -> "hover: " + text);
+    assertNull(hoverText(0, 5));
   }
 
   @Test

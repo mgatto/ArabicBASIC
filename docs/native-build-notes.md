@@ -41,16 +41,22 @@ scripts/package-macos-pkg.sh 0.7.3 target/installer/ArabicBASIC-0.7.3-macos.pkg 
 | `--version` | `arabicbasic-version.properties` (Maven-filtered with the project version, registered in `reachability-metadata.json`) read by `ManifestVersionProvider`. Native binaries have no JAR manifest. |
 | Arabic locale data (`ar-u-nu-arab`, Arabic-Indic digits) | `-H:IncludeLocales=ar,en` in the `native` profile |
 | UTF-8 | `-Dfile.encoding=UTF-8` in the `native` profile |
-| LSP4J / Gson (`session` and `lsp`) | The JSON-RPC layer builds dynamic proxies for the service interfaces and reads and writes message classes through reflection, so they must be listed in `src/main/resources/META-INF/native-image/reachability-metadata.json`. A missing entry only fails at run time (`MissingReflectionRegistrationError`), so CI drives both subcommands of the real binary with `scripts/protocol-smoke.py`. |
+| LSP4J / Gson (`session` and `lsp`) | The JSON-RPC layer builds dynamic proxies for the service interfaces and reads and writes message classes through reflection (Gson creates classes with no no-argument constructor through `Unsafe`, which needs `unsafeAllocated`). The LSP4J data model is registered wholesale in `META-INF/native-image/lsp4j/reachability-metadata.json`, **generated** by `scripts/GenerateLsp4jMetadata.java` (CI checks it is current). Our own message classes and the proxies are in `reachability-metadata.json`. A missing entry only fails at run time, so CI drives both subcommands of the real binary with `scripts/protocol-smoke.py`, which sends the full capability set a real editor sends. |
 | ANTLR runtime, ICU4J | needed no extra metadata; ICU4J is only reached from `--unicode-map` |
 
 Verified locally on macOS arm64: `--version`, the `*_Ar.bas` examples, runtime and parse error messages for `--locale ar`, `en` and `en-US`, `--unicode-map` and a script piped on stdin all produce output identical to the JAR.
 
-If a future change adds reflection, resources or new protocol message classes, regenerate the reflection entries by running the smoke test under the tracing agent, then merge the result into `reachability-metadata.json` (the agent's `resources` entries are a superset of the hand-written ones):
+If a future change adds reflection, resources or new protocol message classes of our own, regenerate those entries by running the smoke test under the tracing agent, then merge the result into `reachability-metadata.json` (the agent's `resources` entries are a superset of the hand-written ones). Do not merge the agent's `org.eclipse.lsp4j.*` entries: those come from the generator, because the agent only sees the types a given run happened to send.
 
 ```bash
 java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar examples/LOOP_Ar.bas
 python3 scripts/protocol-smoke.py java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar
+```
+
+After bumping `lsp4j.version`, regenerate the LSP4J entries:
+
+```bash
+java -cp target/ArabicBASIC-*-jar-with-dependencies.jar scripts/GenerateLsp4jMetadata.java
 ```
 
 Rebuild the native image and run `python3 scripts/protocol-smoke.py target/arabicbasic` to confirm. Use GraalVM CE 25 as `JAVA_HOME` for both the agent run and the build.

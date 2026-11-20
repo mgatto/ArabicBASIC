@@ -341,6 +341,19 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 
 ### Milestone 3: web UI (`desktop/ui/`, Vite + TypeScript)
 
+**Status: implemented** (see `desktop/ui/README.md` for the layout and commands). Notes on how it landed:
+
+- **What exists:** a CodeMirror 6 editor with colouring, per-line direction, squiggles, completion, hover, go to definition and find references from the language server; a REPL panel with a terminal-like log, a coloured input line with history, multi-line blocks (kept open while a `FOR`, `WHILE`, block `IF` or string is unfinished), INPUT answers written after their prompt, Stop, and error lines that jump to the place in the editor; Arabic and English interface text with the window mirrored for Arabic; and a dev relay so all of it runs in a browser against the real `arabicbasic` processes.
+- **The Adapter is the only shell seam.** `src/adapter.ts` is two message channels. The relay and the future Tauri shell both implement it; nothing else in the UI knows about processes or sockets.
+- **Verified:** 104 unit and integration tests (the integration ones drive the real interpreter and language server through the relay), and 21 end-to-end tests in real Chrome, all against both the JAR and the native binary. The end-to-end tests check, in a rendered page, that an Arabic line starts at the right edge and a Latin one at the left in both window languages, that the cursor keys move the way each line reads, squiggles land on exactly the right word, completion works, and a program runs, asks for input and stops.
+- **Not verified:** WebKit (Safari / WKWebView) and WebKitGTK, which is the point of the rendering check in Milestone 4, and typing with a real Arabic keyboard layout and IME (the tests insert text programmatically).
+- **Things that did not work as hoped, and what was done:**
+  - `@codemirror/lint`'s hover tooltip never shows over right-to-left text after the first line: it compares a bidi span's line-relative offsets with a document offset. `src/diagnosticTooltip.ts` replaces it. The underline styling had to move into our CSS too.
+  - The editor's own highlighter only knows ASCII word characters, so completion did not trigger on Arabic letters. The server now advertises every identifier letter as a trigger character (a test checks the list against the lexer), and the client's `validFor` accepts Arabic.
+  - Hovering an undefined name showed a hover that hid the warning; the server now leaves it to the diagnostic.
+  - The first native build worked in the smoke test but failed with a real editor: Gson needs `unsafeAllocated` reflection metadata for message classes with no no-argument constructor (for example `ClientInfo`), and the tracing agent only records what a test happened to send. The metadata for the whole LSP4J data model is now **generated** (`scripts/GenerateLsp4jMetadata.java`, output in `META-INF/native-image/lsp4j/`), CI checks it is current, and the smoke test sends the full capability set an editor sends.
+- **Left for later:** a file/folder picker and saving (Milestone 4, with the shell), a sample program that is not Arabic-only, a light theme, and proper keyboard shortcuts help. The language server's `SessionRange` columns are code points; the UI converts them (`positions.ts`), which is covered by tests.
+
 - **Editor:** CodeMirror 6 with per-line direction, a small ArabicBASIC tokenizer for instant colouring (tested against `TokenClassifier` so they can't silently drift apart), `@codemirror/lsp-client` and `@codemirror/lint`.
 - **REPL panel** styled like a terminal: output lines use `unicode-bidi: plaintext`, input history is kept, and no invisible direction marks are inserted anywhere.
 - **Interface text:** `ar.json` and `en.json`, with the window mirrored in Arabic.

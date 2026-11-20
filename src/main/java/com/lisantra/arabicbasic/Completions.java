@@ -57,6 +57,26 @@ final class Completions {
     return text.toString();
   }
 
+  /**
+   * The characters that make an editor ask for completions as they are typed. Editors treat only
+   * Latin letters as the start of a word unless the server says otherwise, so list every letter an
+   * identifier can contain. This mirrors {@code ARABIC_LETTER} in {@code ArabicBASICLexer.g4}; a
+   * test checks that the two agree.
+   */
+  static List<String> triggerCharacters() {
+    int[][] ranges = {
+      {0x0621, 0x063A}, {0x0641, 0x064A}, {0x066E, 0x066F}, {0x0671, 0x06D3}, {0x06D5, 0x06D5},
+      {0x06EE, 0x06EF}, {0x06FA, 0x06FC}, {0x06FF, 0x06FF},
+    };
+    List<String> characters = new ArrayList<>();
+    for (int[] range : ranges) {
+      for (int c = range[0]; c <= range[1]; c++) {
+        characters.add(String.valueOf((char) c));
+      }
+    }
+    return List.copyOf(characters);
+  }
+
   /** The proposals for the cursor at {@code offset}, or none inside a string or comment. */
   static List<CompletionItem> at(AnalyzedDocument document, int offset, RuntimeMessages messages) {
     Token token = document.tokenAt(offset);

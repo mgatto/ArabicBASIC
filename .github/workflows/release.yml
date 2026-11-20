@@ -97,6 +97,58 @@ jobs:
       - name: Unit tests
         run: mvn -B test
 
+  # The web UI: type check, unit tests, and (against the real interpreter and a real browser) the
+  # integration and end-to-end tests. Needs the fat JAR from the JVM build.
+  ui:
+    name: Web UI
+    needs: verify
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/ui/package-lock.json
+
+      - name: Build the interpreter
+        run: mvn -B -DskipTests package
+
+      # The native image needs reflection metadata for every LSP4J message class; it is generated
+      # from the library, so a version bump that adds classes must regenerate it.
+      - name: LSP4J native-image metadata is up to date
+        run: java -cp target/ArabicBASIC-*-jar-with-dependencies.jar scripts/GenerateLsp4jMetadata.java --check
+
+      - name: Install
+        working-directory: desktop/ui
+        run: npm ci
+
+      - name: Type check
+        working-directory: desktop/ui
+        run: npm run typecheck
+
+      - name: Unit and integration tests
+        working-directory: desktop/ui
+        run: npm test
+
+      - name: Build
+        working-directory: desktop/ui
+        run: npm run build
+
+      # Chrome is preinstalled on the runner; the tests skip themselves if it is not found.
+      - name: End-to-end tests
+        working-directory: desktop/ui
+        run: npm run e2e
+
   native:
     name: Native image (${{ matrix.name }})
     needs: verify

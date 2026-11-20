@@ -20,7 +20,10 @@ final class Hover {
     };
   }
 
-  /** @return the hover for the name at {@code offset}, or {@code null} if there is no name there */
+  /**
+   * @return the hover for the name at {@code offset}, or {@code null} if there is no name there or
+   *     it is not defined
+   */
   static org.eclipse.lsp4j.Hover at(AnalyzedDocument document, int offset, RuntimeMessages messages) {
     Declaration declaration = document.declarationAt(offset);
     Reference reference = declaration == null ? document.referenceAt(offset) : null;
@@ -39,20 +42,21 @@ final class Hover {
       return null;
     }
 
-    StringBuilder markdown = new StringBuilder();
+    // A name that is not defined yet is already marked as a problem; hovering has nothing to add.
     if (symbol == null) {
-      markdown.append("`").append(name).append("`\n\n").append(messages.format("hover.undeclared"));
-    } else {
-      markdown
-          .append("**")
-          .append(messages.format(kindKey(symbol.kind())))
-          .append("** `")
-          .append(signature(document, symbol))
-          .append("`\n\n");
-      Declaration first = firstDeclaration(document, symbol);
-      int[] lineAndColumn = document.text().lineAndColumn(first.nameSpan().start());
-      markdown.append(messages.format("hover.declaredAt", lineAndColumn[0], lineAndColumn[1]));
+      return null;
     }
+
+    StringBuilder markdown = new StringBuilder();
+    markdown
+        .append("**")
+        .append(messages.format(kindKey(symbol.kind())))
+        .append("** `")
+        .append(signature(document, symbol))
+        .append("`\n\n");
+    Declaration first = firstDeclaration(document, symbol);
+    int[] lineAndColumn = document.text().lineAndColumn(first.nameSpan().start());
+    markdown.append(messages.format("hover.declaredAt", lineAndColumn[0], lineAndColumn[1]));
 
     org.eclipse.lsp4j.Hover hover =
         new org.eclipse.lsp4j.Hover(new MarkupContent(MarkupKind.MARKDOWN, markdown.toString()));

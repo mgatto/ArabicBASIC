@@ -128,7 +128,7 @@ public final class ArabicBasicLanguageServer
     sync.setChange(TextDocumentSyncKind.Full);
     capabilities.setTextDocumentSync(sync);
 
-    capabilities.setCompletionProvider(new CompletionOptions(false, List.of()));
+    capabilities.setCompletionProvider(new CompletionOptions(false, Completions.triggerCharacters()));
     capabilities.setHoverProvider(true);
     capabilities.setDefinitionProvider(true);
     capabilities.setReferencesProvider(true);
