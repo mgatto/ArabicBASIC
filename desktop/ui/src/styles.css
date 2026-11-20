@@ -206,6 +206,15 @@ main {
   color: var(--text);
 }
 
+/* CodeMirror measures the width of a character on a line of Latin text it adds to the editor for
+   the purpose (inline width 99999px). In a right-to-left window WebKit splits that line into one
+   rectangle per word, CodeMirror reads the first, and the width comes out as a third of a letter.
+   Hover tooltips use it as a margin, so they never appeared. Reading the line left to right
+   gives one rectangle. selftest.ts and the end-to-end test check the result. */
+.cm-content > .cm-line[style*="99999px"] {
+  direction: ltr;
+}
+
 .cm-editor.cm-focused {
   outline: none;
 }
@@ -386,4 +395,110 @@ div.repl-input .cm-editor {
 
 div.repl-input .cm-content {
   padding: 0.25rem 0;
+}
+
+/* ---- files and documents ------------------------------------------------------------------ */
+
+main.with-files {
+  grid-template-rows: none;
+  grid-template-columns: 14rem minmax(0, 3fr) minmax(0, 2fr);
+}
+
+@media (max-width: 999px) {
+  main.with-files {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  main.with-files .sidebar {
+    grid-row: 1 / span 2;
+  }
+}
+
+.sidebar {
+  background: var(--bg-raised);
+  border-inline-end: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.sidebar > button.link {
+  align-self: flex-start;
+  margin: 0.35rem 0.5rem 0;
+}
+
+.tree {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.tree button {
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0.15rem 0.75rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree button:hover {
+  background: #ffffff10;
+}
+
+.tree button.selected {
+  background: #3a5a8a;
+}
+
+.tree-folder::before {
+  content: "▸ ";
+  color: var(--muted);
+}
+
+.tree-folder[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+[dir="rtl"] .tree-folder::before {
+  content: "◂ ";
+}
+
+[dir="rtl"] .tree-folder[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+.tree-children {
+  padding-inline-start: 0.9rem;
+}
+
+.tree-empty,
+.tree-error {
+  padding: 0.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tree-error {
+  color: var(--danger);
+}
+
+.doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-dirty {
+  color: var(--warning);
+  margin-inline-start: 0.5rem;
+}
+
+.pane-header {
+  min-block-size: 2rem;
 }

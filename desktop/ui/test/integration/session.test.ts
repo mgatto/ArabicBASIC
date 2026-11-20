@@ -153,3 +153,28 @@ describe.skipIf(!COMMAND)("session through the relay", () => {
     expect(traces.length).toBeGreaterThan(0);
   });
 });
+
+describe.skipIf(!COMMAND)("ending a session that does not answer", () => {
+  it("kill ends the process, and the next run starts a new one without a fuss", async () => {
+    const relay = await startRelay();
+    try {
+      const session = new Session(relay.adapter, { locale: "en" });
+      const lost: Array<string | undefined> = [];
+      session.lost.on((reason) => lost.push(reason));
+      session.stateChange.on((state) => {
+        if (state === "running") {
+          setTimeout(() => session.kill(), 150);
+        }
+      });
+
+      await expect(session.run("صار ن = ٠\nطالما ن < ١\n    صار م = ١\nختام طالما\n")).rejects.toThrow();
+
+      expect(session.state).toBe("disconnected");
+      expect(lost).toEqual([]); // ending it on purpose is not a surprise
+      expect(await session.run("اطبع ١")).toBe("ok");
+      session.close();
+    } finally {
+      await relay.close();
+    }
+  });
+});

@@ -136,6 +136,15 @@ describe("the web UI", { skip: undefined }, () => {
     await context.close();
   });
 
+  it("measures a character correctly in a right-to-left window", async (t) => {
+    if (skipReason) return t.skip(skipReason);
+    const { page, context } = await open("ar", "اطبع ن + س\n");
+
+    const width = await page.evaluate(() => window.__arabicbasic.editorView.defaultCharacterWidth);
+    assert.ok(width > 5 && width < 20, `character width ${width}`);
+    await context.close();
+  });
+
   it("moves the cursor the way each line reads", async (t) => {
     if (skipReason) return t.skip(skipReason);
     const { page, context } = await open("en", "صار ن = ٦\n// comment\n");

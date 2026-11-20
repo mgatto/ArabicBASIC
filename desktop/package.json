@@ -1,0 +1,22 @@
+{
+  "name": "arabicbasic-desktop",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ArabicBASIC desktop app: a Tauri 2 shell around the web UI in ui/",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sidecar": "node scripts/prepare-sidecar.mjs",
+    "sidecar:jar": "node scripts/prepare-sidecar.mjs --jar",
+    "tauri": "tauri",
+    "dev": "npm run sidecar:jar && tauri dev",
+    "build": "npm run sidecar && tauri build",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "selftest:build": "VITE_SELFTEST=1 tauri build --debug --no-bundle -- --features selftest",
+    "selftest": "npm run sidecar:jar && npm run selftest:build && python3 scripts/selftest.py"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}

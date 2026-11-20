@@ -67,8 +67,13 @@ public class App implements Callable<Integer> {
       }
 
       /* No script file: a script piped or redirected on stdin runs as one program. On a terminal
-       * there is nothing to read, so show the usage instead. */
+       * there is nothing to read, so open the desktop app, or show the usage if that is not
+       * possible (no display, or the app is not installed). */
       if (isInteractiveTerminal()) {
+        if (DesktopLauncher.launch()) {
+          return 0;
+        }
+        System.err.println(spec.commandLine().getResourceBundle().getString("desktopUnavailable"));
         spec.commandLine().usage(System.err);
         return 2;
       }

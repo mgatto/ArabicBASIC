@@ -17,16 +17,24 @@ import { arabicBasicHighlighting, arabicBasicLanguage } from "./language";
 export interface EditorOptions {
   parent: HTMLElement;
   doc: string;
+  /** The document's URI for the language server. */
+  uri: string;
   /** What the editor is for, read out by screen readers. */
   label: string;
-  /** Extra extensions, such as the language-server plugin. */
-  extensions?: Extension[];
+  /** The extensions that connect a document to the language server. */
+  languageServer: (uri: string) => Extension;
   onRun?: () => void;
   onChange?: (doc: string) => void;
 }
 
-/** The program editor: colouring, per-line direction, and (through extensions) the language server. */
-export function createEditor(options: EditorOptions): EditorView {
+export interface EditorHandle {
+  view: EditorView;
+  /** Shows another document: a fresh state, so undo does not reach into the previous one. */
+  load(doc: string, uri: string): void;
+}
+
+/** The program editor: colouring, per-line direction, and the language server. */
+export function createEditor(options: EditorOptions): EditorHandle {
   const runKeys = options.onRun
     ? [
         {
@@ -39,10 +47,9 @@ export function createEditor(options: EditorOptions): EditorView {
       ]
     : [];
 
-  return new EditorView({
-    parent: options.parent,
-    state: EditorState.create({
-      doc: options.doc,
+  const stateFor = (doc: string, uri: string): EditorState =>
+    EditorState.create({
+      doc,
       extensions: [
         lineNumbers(),
         highlightActiveLineGutter(),
@@ -65,10 +72,18 @@ export function createEditor(options: EditorOptions): EditorView {
             options.onChange?.(update.state.doc.toString());
           }
         }),
-        ...(options.extensions ?? []),
+        options.languageServer(uri),
       ],
-    }),
-  });
+    });
+
+  const view = new EditorView({ parent: options.parent, state: stateFor(options.doc, options.uri) });
+  return {
+    view,
+    load(doc, uri) {
+      view.setState(stateFor(doc, uri));
+      view.focus();
+    },
+  };
 }
 
 /** Selects a range and brings it into view; used to show where an error is. */

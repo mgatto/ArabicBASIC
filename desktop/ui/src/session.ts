@@ -63,6 +63,7 @@ export class Session {
       return this.connecting;
     }
 
+    this.closing = false;
     this.setState("connecting");
     this.connecting = this.adapter
       .openSession(this.options)
@@ -129,6 +130,15 @@ export class Session {
 
   stop(): void {
     this.connection?.notify("session/stop");
+  }
+
+  /**
+   * Ends the process without waiting for it, for when a program does not answer {@link stop}. The
+   * session starts a new one the next time something runs.
+   */
+  kill(): void {
+    this.closing = true;
+    this.connection?.close();
   }
 
   async reset(): Promise<void> {

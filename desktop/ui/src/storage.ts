@@ -38,3 +38,28 @@ export function saveDraft(text: string): void {
     // ignore
   }
 }
+
+const WORKSPACE_KEY = "arabicbasic.workspace";
+
+/** The folder and file that were open, so a reload (a language switch) can show them again. */
+export interface RememberedWorkspace {
+  folder: { path: string; name: string } | null;
+  file: { path: string; name: string } | null;
+}
+
+export function loadWorkspace(): RememberedWorkspace | null {
+  try {
+    const raw = localStorage.getItem(WORKSPACE_KEY);
+    return raw ? (JSON.parse(raw) as RememberedWorkspace) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveWorkspace(workspace: RememberedWorkspace): void {
+  try {
+    localStorage.setItem(WORKSPACE_KEY, JSON.stringify(workspace));
+  } catch {
+    // ignore
+  }
+}

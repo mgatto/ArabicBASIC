@@ -362,6 +362,19 @@ Each milestone is a separate change (Conventional Commits), with `mvn clean pack
 
 ### Milestone 4: Tauri 2 shell (`desktop/src-tauri/`, Rust)
 
+**Status: implemented** (see `desktop/README.md`). Notes on how it landed:
+
+- **What exists:** the Tauri 2 app builds as a 22 MB `.app` (and an 11 MB `.dmg`) with the native interpreter as its sidecar. It starts `lsp` and `session` on demand, relays whole messages (Content-Length framing in Rust), shows a file tree for a folder the user picked, opens, edits and saves `.bas` files with an unsaved-changes mark, asks before discarding, has a native menu in the window's language, ends a program that ignores Stop after 3 seconds, and asks the page before the window closes or the app quits. `arabicbasic` with no program on a terminal now opens the app (`DesktopLauncher.java`).
+- **Where things differ from the plan:**
+  - The menu is built in Rust but *described by the page* (`set_menu`), so the interface text stays in one place, `ar.json` / `en.json`, instead of being duplicated in Rust.
+  - The shell does not use the shell, fs or dialog plugins from JavaScript. The page has no permission for any of them; it calls a short list of our own commands, and the dialogs are opened from Rust. Granting happens when the user picks something, and `scope.rs` checks every later path (no `..`, links resolved first, prefix look-alikes refused).
+  - The child processes are plain `std::process` children, not the shell plugin's, because that plugin splits output into lines and the protocol is framed.
+  - Undo and redo are left out of the menu on purpose: a native undo would act on the web view's history, not CodeMirror's.
+- **The macOS (WKWebView) rendering check** ran inside the real web view, in both window languages (`npm run selftest`, 26 checks each): line directions, where Arabic and Latin lines start, cursor movement and selection in right-to-left text, squiggle and hover placement, completion, running, INPUT, Stop, killing and restarting the interpreter, and the file operations including refusing paths outside the granted folder. It found one real WebKit-only bug: CodeMirror measures a character's width on a Latin line it adds itself, and in a right-to-left window WebKit splits that line into one rectangle per word, so the width came out as a third of a letter and hover tooltips never appeared. `styles.css` forces that line left to right, and both this self-test and the Chrome end-to-end test check the width. **I could not look at the window**: screenshots need the Screen Recording permission, which this environment does not have, so the layout was checked by measurement, not by eye.
+- **Checked on the release build:** the `.app` starts, spawns its bundled native `lsp` and `session`, and the helpers exit when the app is killed with `kill -9`. `arabicbasic` on a terminal opened the app through `open -a`.
+- **Not checked:** WebView2 (Windows) and WebKitGTK (Linux), native dialogs, menu clicks, the close prompt (a checklist is in `desktop/README.md`), typing with a real Arabic keyboard layout and IME, code signing.
+- **Left for Milestone 5:** CI, installers, the version from `pom.xml`, a real icon (the current one is cropped from `media/arabicbasic.png`), Linux `.deb` that also puts `arabicbasic` on the PATH.
+
 - **Sidecar:** the native image is registered once in `externalBin` (one file per target triple) and started twice, as `lsp` and as `session`.
 - **Rust relay:** forwards messages between the two processes and the webview, kills or restarts `session` if Stop doesn't take effect, and builds the native menus with localized strings.
 - **Files:** a folder picker opens a workspace; filesystem access is limited to the chosen folders. Open and save `.bas` files with a "modified" indicator.
