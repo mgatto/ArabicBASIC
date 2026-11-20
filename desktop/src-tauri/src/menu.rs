@@ -32,7 +32,10 @@ pub enum ItemSpec {
     },
     Separator,
     #[serde(rename_all = "camelCase")]
-    Predefined { item: String, label: Option<String> },
+    Predefined {
+        item: String,
+        label: Option<String>,
+    },
 }
 
 /// The items that can be switched on and off, by id.
@@ -48,7 +51,12 @@ pub fn build(app: &AppHandle, model: &MenuModel, items: &MenuItems) -> Result<Me
         let submenu = Submenu::new(app, &spec.label, true).map_err(|e| e.to_string())?;
         for item in &spec.items {
             match item {
-                ItemSpec::Item { id, label, accelerator, enabled } => {
+                ItemSpec::Item {
+                    id,
+                    label,
+                    accelerator,
+                    enabled,
+                } => {
                     let entry = MenuItem::with_id(app, id, label, enabled.unwrap_or(true), accelerator.as_deref())
                         .map_err(|e| e.to_string())?;
                     submenu.append(&entry).map_err(|e| e.to_string())?;
@@ -113,7 +121,10 @@ mod tests {
             ItemSpec::Item { id, accelerator: Some(a), enabled: Some(false), .. } if id == "save" && a == "CmdOrCtrl+S"
         ));
         assert!(matches!(model.menus[0].items[1], ItemSpec::Separator));
-        assert!(matches!(&model.menus[0].items[3], ItemSpec::Predefined { label: None, .. }));
+        assert!(matches!(
+            &model.menus[0].items[3],
+            ItemSpec::Predefined { label: None, .. }
+        ));
     }
 
     #[test]

@@ -22,6 +22,9 @@ final class DesktopLauncher {
   /** The app's name as installed. */
   static final String APP_NAME = "ArabicBASIC";
 
+  /** The app's executable on Windows, in its install folder. */
+  static final String WINDOWS_EXE = "arabicbasic-desktop.exe";
+
   /** The app's executable on Linux, put on the PATH by the package. */
   static final String LINUX_COMMAND = "arabicbasic-desktop";
 
@@ -40,17 +43,22 @@ final class DesktopLauncher {
     if (name.contains("mac")) {
       commands.add(List.of("open", "-a", APP_NAME));
     } else if (name.contains("win")) {
+      // Where the app's installer puts it: per user (the default) under LOCALAPPDATA, or for all
+      // users under Program Files.
       for (String variable : List.of("LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)")) {
         String base = env.apply(variable);
-        if (base == null || base.isBlank()) {
+        if (isBlank(base)) {
           continue;
         }
-        Path exe =
+        List<Path> folders =
             variable.equals("LOCALAPPDATA")
-                ? Path.of(base, "Programs", APP_NAME, APP_NAME + ".exe")
-                : Path.of(base, APP_NAME, APP_NAME + ".exe");
-        if (exists.test(exe)) {
-          commands.add(List.of(exe.toString()));
+                ? List.of(Path.of(base, APP_NAME), Path.of(base, "Programs", APP_NAME))
+                : List.of(Path.of(base, APP_NAME));
+        for (Path folder : folders) {
+          Path exe = folder.resolve(WINDOWS_EXE);
+          if (exists.test(exe)) {
+            commands.add(List.of(exe.toString()));
+          }
         }
       }
     } else {

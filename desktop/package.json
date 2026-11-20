@@ -11,10 +11,11 @@
     "sidecar:jar": "node scripts/prepare-sidecar.mjs --jar",
     "tauri": "tauri",
     "dev": "npm run sidecar:jar && tauri dev",
-    "build": "npm run sidecar && tauri build",
+    "build": "node scripts/build.mjs",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "selftest:build": "VITE_SELFTEST=1 tauri build --debug --no-bundle -- --features selftest",
-    "selftest": "npm run sidecar:jar && npm run selftest:build && python3 scripts/selftest.py"
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "selftest:build": "node scripts/build.mjs --selftest",
+    "selftest": "npm run selftest:build && python3 scripts/selftest.py"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.6"

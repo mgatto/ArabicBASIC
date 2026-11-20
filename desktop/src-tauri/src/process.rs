@@ -60,7 +60,8 @@ pub fn is_locale_tag(tag: &str) -> bool {
     let language_ok = parts
         .next()
         .is_some_and(|language| (2..=3).contains(&language.len()) && language.chars().all(|c| c.is_ascii_alphabetic()));
-    language_ok && parts.all(|part| !part.is_empty() && part.len() <= 8 && part.chars().all(|c| c.is_ascii_alphanumeric()))
+    language_ok
+        && parts.all(|part| !part.is_empty() && part.len() <= 8 && part.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
 /// How to start `arabicbasic`: a program and the arguments that come before the subcommand (empty
@@ -78,15 +79,25 @@ impl Launcher {
         if let Ok(configured) = std::env::var("ARABICBASIC_SIDECAR") {
             let mut parts = configured.split_whitespace().map(str::to_owned);
             if let Some(program) = parts.next() {
-                return Ok(Launcher { program: program.into(), fixed_args: parts.collect() });
+                return Ok(Launcher {
+                    program: program.into(),
+                    fixed_args: parts.collect(),
+                });
             }
         }
         let exe = std::env::current_exe().map_err(|e| format!("cannot find the app's own location: {e}"))?;
         let dir = exe.parent().ok_or("the app has no folder")?;
-        let name = if cfg!(windows) { "arabicbasic.exe" } else { "arabicbasic" };
+        let name = if cfg!(windows) {
+            "arabicbasic.exe"
+        } else {
+            "arabicbasic"
+        };
         let program = dir.join(name);
         if program.exists() {
-            Ok(Launcher { program, fixed_args: Vec::new() })
+            Ok(Launcher {
+                program,
+                fixed_args: Vec::new(),
+            })
         } else {
             Err(format!("the interpreter is missing: {}", program.display()))
         }
@@ -99,7 +110,10 @@ impl Launcher {
         if debug && kind == Kind::Session {
             command.arg("--debug");
         }
-        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -132,14 +146,7 @@ impl ProcessManager {
     }
 
     /// Starts a process and returns its id. {@code sink} receives every event, on other threads.
-    pub fn open(
-        &self,
-        launcher: &Launcher,
-        kind: Kind,
-        locale: &str,
-        debug: bool,
-        sink: Sink,
-    ) -> Result<u32, String> {
+    pub fn open(&self, launcher: &Launcher, kind: Kind, locale: &str, debug: bool, sink: Sink) -> Result<u32, String> {
         if !is_locale_tag(locale) {
             return Err(format!("not a language tag: {locale:?}"));
         }
@@ -170,7 +177,10 @@ impl ProcessManager {
     pub fn send(&self, id: u32, message: &str) -> Result<(), String> {
         let running = self.running.lock().unwrap();
         let process = running.get(&id).ok_or_else(|| format!("no process {id}"))?;
-        process.outbox.send(encode(message)).map_err(|_| "the process has ended".to_owned())
+        process
+            .outbox
+            .send(encode(message))
+            .map_err(|_| "the process has ended".to_owned())
     }
 
     /// Closes a process's input so that it can leave; kills it if it does not.
@@ -184,7 +194,13 @@ impl ProcessManager {
 
     /// Kills everything, for when the app quits.
     pub fn kill_all(&self) {
-        let all: Vec<Running> = self.running.lock().unwrap().drain().map(|(_, process)| process).collect();
+        let all: Vec<Running> = self
+            .running
+            .lock()
+            .unwrap()
+            .drain()
+            .map(|(_, process)| process)
+            .collect();
         for process in all {
             let _ = process.child.lock().unwrap().kill();
         }
@@ -284,8 +300,14 @@ fn spawn_reader(
             Some(status) if status.success() => None,
             Some(status) => {
                 let last = tail.lock().unwrap().back().cloned().unwrap_or_default();
-                let code = status.code().map_or_else(|| "was killed".to_owned(), |c| format!("exited with {c}"));
-                Some(if last.is_empty() { format!("the process {code}") } else { format!("the process {code}: {last}") })
+                let code = status
+                    .code()
+                    .map_or_else(|| "was killed".to_owned(), |c| format!("exited with {c}"));
+                Some(if last.is_empty() {
+                    format!("the process {code}")
+                } else {
+                    format!("the process {code}: {last}")
+                })
             }
             None => Some("the process could not be waited for".to_owned()),
         });
@@ -306,7 +328,19 @@ mod tests {
 
     #[test]
     fn refuses_anything_else() {
-        for tag in ["", "a", "toolong", "ar --evil", "ar;rm", "-ar", "ar-", "ar--x", "ar/../x", "عربي", "e n"] {
+        for tag in [
+            "",
+            "a",
+            "toolong",
+            "ar --evil",
+            "ar;rm",
+            "-ar",
+            "ar-",
+            "ar--x",
+            "ar/../x",
+            "عربي",
+            "e n",
+        ] {
             assert!(!is_locale_tag(tag), "{tag:?}");
         }
     }
@@ -327,33 +361,51 @@ mod tests {
     /// need it then say so and pass: CI builds it first).
     fn real_launcher() -> Option<Launcher> {
         let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target");
-        let native = target.join(if cfg!(windows) { "arabicbasic.exe" } else { "arabicbasic" });
+        let native = target.join(if cfg!(windows) {
+            "arabicbasic.exe"
+        } else {
+            "arabicbasic"
+        });
         if native.exists() {
-            return Some(Launcher { program: native, fixed_args: Vec::new() });
+            return Some(Launcher {
+                program: native,
+                fixed_args: Vec::new(),
+            });
         }
         let jar = std::fs::read_dir(&target)
             .ok()?
             .flatten()
             .map(|entry| entry.path())
             .filter(|path| {
-                path.file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.starts_with("ArabicBASIC-") && name.ends_with("-jar-with-dependencies.jar"))
+                path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+                    name.starts_with("ArabicBASIC-") && name.ends_with("-jar-with-dependencies.jar")
+                })
             })
             .max()?;
-        Some(Launcher { program: "java".into(), fixed_args: vec!["-jar".into(), jar.to_string_lossy().into_owned()] })
+        Some(Launcher {
+            program: "java".into(),
+            fixed_args: vec!["-jar".into(), jar.to_string_lossy().into_owned()],
+        })
     }
 
     fn open(manager: &ProcessManager, launcher: &Launcher, kind: Kind) -> (u32, Receiver<ProcessEvent>) {
         let (sender, receiver) = channel();
         let id = manager
-            .open(launcher, kind, "en", false, Box::new(move |event| drop(sender.send(event))))
+            .open(
+                launcher,
+                kind,
+                "en",
+                false,
+                Box::new(move |event| drop(sender.send(event))),
+            )
             .expect("the process starts");
         (id, receiver)
     }
 
     fn next(receiver: &Receiver<ProcessEvent>) -> ProcessEvent {
-        receiver.recv_timeout(Duration::from_secs(20)).expect("an event arrives")
+        receiver
+            .recv_timeout(Duration::from_secs(20))
+            .expect("an event arrives")
     }
 
     fn message(event: ProcessEvent) -> serde_json::Value {
@@ -437,7 +489,10 @@ mod tests {
 
     #[test]
     fn a_program_that_cannot_start_is_an_error() {
-        let launcher = Launcher { program: "/nonexistent/arabicbasic".into(), fixed_args: Vec::new() };
+        let launcher = Launcher {
+            program: "/nonexistent/arabicbasic".into(),
+            fixed_args: Vec::new(),
+        };
 
         let result = ProcessManager::new().open(&launcher, Kind::Session, "en", false, Box::new(|_| {}));
 
@@ -446,7 +501,10 @@ mod tests {
 
     #[test]
     fn a_bad_language_tag_never_reaches_the_command_line() {
-        let launcher = Launcher { program: "/bin/echo".into(), fixed_args: Vec::new() };
+        let launcher = Launcher {
+            program: "/bin/echo".into(),
+            fixed_args: Vec::new(),
+        };
 
         let result = ProcessManager::new().open(&launcher, Kind::Session, "ar --evil", false, Box::new(|_| {}));
 
@@ -463,7 +521,11 @@ mod tests {
     fn an_abnormal_exit_is_explained_by_the_last_error_line() {
         let launcher = Launcher {
             program: "/bin/sh".into(),
-            fixed_args: vec!["-c".into(), "echo 'first' >&2; echo 'boom' >&2; exit 3".into(), "--".into()],
+            fixed_args: vec![
+                "-c".into(),
+                "echo 'first' >&2; echo 'boom' >&2; exit 3".into(),
+                "--".into(),
+            ],
         };
         let manager = ProcessManager::new();
         let (_, events) = open(&manager, &launcher, Kind::Session);
@@ -482,7 +544,11 @@ mod tests {
     fn output_that_is_not_framed_ends_the_process_with_a_reason() {
         let launcher = Launcher {
             program: "/bin/sh".into(),
-            fixed_args: vec!["-c".into(), "printf 'Foo: bar\\r\\n\\r\\n'; sleep 5".into(), "--".into()],
+            fixed_args: vec![
+                "-c".into(),
+                "printf 'Foo: bar\\r\\n\\r\\n'; sleep 5".into(),
+                "--".into(),
+            ],
         };
         let manager = ProcessManager::new();
         let (_, events) = open(&manager, &launcher, Kind::Session);

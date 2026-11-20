@@ -19,8 +19,13 @@ A standalone **interpreter** for Arabic BASIC: programs use **Arabic keywords an
 
 Download an installer from the [latest release](https://github.com/mgatto/ArabicBASIC/releases/latest):
 
-- **macOS:** `ArabicBASIC-<version>-macos-universal.pkg` (Apple Silicon and Intel). Until the installer is signed with an Apple Developer ID, right-click the downloaded file and choose **Open** the first time.
-- **Windows:** `ArabicBASIC-<version>-windows-x64-setup.exe`. The installer is intentionally unsigned for now: code-signing is planned once funding allows. Until then, Windows SmartScreen may show "Windows protected your PC"; choose **More info**, then **Run anyway**.
+- **Desktop app** (an editor with syntax colouring, error underlines and completion, and an interactive session, in its own window; Arabic by default, English available):
+  - **macOS:** `ArabicBASIC-Desktop-<version>-macos-universal.dmg`. It does not put the `arabicbasic` command on the PATH; install the `.pkg` below as well for that.
+  - **Windows:** `ArabicBASIC-Desktop-<version>-windows-x64-setup.exe`.
+  - **Linux:** `ArabicBASIC-Desktop-<version>-linux-amd64.deb` or `-linux-arm64.deb` (Ubuntu 24.04 or newer, Debian 13 or newer). It also installs the `arabicbasic` command.
+  - Until the apps are signed they are not trusted by the system: on macOS right-click > **Open** the first time; on Windows choose **More info**, then **Run anyway**.
+- **Command line only, macOS:** `ArabicBASIC-<version>-macos-universal.pkg` (Apple Silicon and Intel). Until the installer is signed with an Apple Developer ID, right-click the downloaded file and choose **Open** the first time.
+- **Command line only, Windows:** `ArabicBASIC-<version>-windows-x64-setup.exe`. The installer is intentionally unsigned for now: code-signing is planned once funding allows. Until then, Windows SmartScreen may show "Windows protected your PC"; choose **More info**, then **Run anyway**.
 
 **Verify your download.** Each release includes `sha256sums.txt`. Compare the hash of the file you downloaded with its line in that file:
 

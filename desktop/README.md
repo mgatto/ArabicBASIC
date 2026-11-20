@@ -20,7 +20,10 @@ src-tauri/
   tauri.conf.json   window, security policy (CSP), the sidecar
   binaries/         the interpreter, copied in by `npm run sidecar` (not tracked)
 scripts/
-  prepare-sidecar.mjs   puts target/arabicbasic where Tauri's `externalBin` wants it
+  lib.mjs               the version (from pom.xml), target names, what to bundle per OS
+  prepare-sidecar.mjs   puts target/arabicbasic where Tauri's `externalBin` wants it (or a lipo merge)
+  build.mjs             builds the app with the version from pom.xml
+  collect.mjs           copies the installer to dist/ under a name that says what it is
   selftest.py           runs the UI's self-test inside the real web view
 ```
 
@@ -32,7 +35,11 @@ Needs Node 22+, Rust (stable, 1.85+) and the interpreter built in the repository
 |------|---------|
 | Install | `npm ci` and, in `ui/`, `npm ci` |
 | Run with hot reload | `npm run dev` (uses a launcher for the fat JAR as the sidecar, so run `mvn -DskipTests package` first; no GraalVM needed) |
-| Release build (`.app`, `.dmg`, `.msi`, `.deb` …) | `npm run build` (needs the **native** binary: `mvn -Pnative -DskipTests package` with GraalVM CE 25) |
+| Release build (`.app` + `.dmg` on macOS, NSIS setup on Windows, `.deb` on Linux) | `npm run build` (needs the **native** binary: `mvn -Pnative -DskipTests package` with GraalVM CE 25; the version comes from `pom.xml`) |
+| Universal macOS app from two native binaries | `node scripts/build.mjs --universal <arm64 binary> <x64 binary>` (what CI does) |
+| Another target | `node scripts/build.mjs --target <triple> --from <native binary>` |
+| Put the installer in `../dist/` | `node scripts/collect.mjs --label <platform>` |
+| Build-script tests | `npm run test:scripts` |
 | Rust tests | `npm test` (`cargo test`; the ones that start the interpreter use `target/arabicbasic` or the JAR, and skip themselves if neither is built) |
 | Self-test in the real web view | `npm run selftest` (builds a test version of the app, runs it once in Arabic and once in English, and checks what it did) |
 
@@ -67,7 +74,7 @@ A native window cannot be driven from outside the way a browser can, and the bro
 exactly where this app is sensitive (bidirectional layout). So `ui/src/selftest.ts` runs inside the
 real web view and `scripts/selftest.py` collects the result. It checks, in both window languages:
 line directions, where Arabic and Latin lines start, cursor movement, selection, squiggle
-placement, hover messages, completion, running, INPUT, Stop, ending the interpreter, and the file
+placement, hover messages, running, INPUT, Stop, ending the interpreter, and the file
 operations against a scratch folder (including that the shell refuses anything outside it).
 
 It is only built in with `VITE_SELFTEST=1` and the `selftest` cargo feature, and never in a release.
@@ -84,10 +91,23 @@ It cannot test native dialogs, menu clicks or the close prompt: those are checke
       programmatically.
 - [ ] **Drag the window narrow**: the layout holds down to 720 px.
 
+## Known issues
+
+- **Completion is not checked in the real web view.** In WKWebView (macOS), under the self-test, the
+  completion list does not open after `startCompletion`, although the language server answers the
+  request with the right items and the editor and window have focus (the completion state stays
+  `null`). It does open in Chrome (`ui/e2e/app.e2e.mjs`), and the same code path works there with
+  Ctrl+Space. Whether this is a self-test artefact (a programmatic `startCompletion` outside a user
+  gesture) or a real WebKit problem has **not** been established; typing in the real app on macOS
+  should be tried by hand first. The check was removed from `ui/src/selftest.ts` so the rest could be
+  trusted; add it back once this is understood.
+
 ## Not done yet
 
-- Installers and CI for every platform (Milestone 5). The version in `tauri.conf.json` is
-  `0.0.0`; it must come from `pom.xml` at release time.
+- **Windows and Linux self-tests have never passed** (CI runs them, non-blocking: see
+  `docs/native-build-notes.md`). The `.deb` and NSIS builds were configured from the documentation and
+  verified in CI steps, but not built on a machine of that kind: there is no Linux or Windows machine
+  here.
+- Code signing: macOS is ad-hoc signed without secrets, and notarized with them; Windows is unsigned.
 - The app icon is a placeholder cut from `media/arabicbasic.png`.
-- Windows and Linux builds and the WebView2 / WebKitGTK rendering check.
-- Code signing and notarization.
+- No auto-update.

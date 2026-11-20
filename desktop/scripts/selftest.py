@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_APP = HERE.parent / "src-tauri" / "target" / "debug" / "arabicbasic-desktop"
+DEFAULT_APP = HERE.parent / "src-tauri" / "target" / "debug" / ("arabicbasic-desktop.exe" if os.name == "nt" else "arabicbasic-desktop")
 TIMEOUT_SECONDS = 180
 
 

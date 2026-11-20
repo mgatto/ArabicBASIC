@@ -42,17 +42,21 @@ class DesktopLauncherTest {
 
   @Test
   void windowsLooksWhereTheInstallerPutsTheApp() {
-    Path perUser = Path.of("C:\\Users\\me\\AppData\\Local", "Programs", "ArabicBASIC", "ArabicBASIC.exe");
-    Path system = Path.of("C:\\Program Files", "ArabicBASIC", "ArabicBASIC.exe");
+    Path perUser = Path.of("C:\\Users\\me\\AppData\\Local", "ArabicBASIC", "arabicbasic-desktop.exe");
+    Path perUserPrograms =
+        Path.of("C:\\Users\\me\\AppData\\Local", "Programs", "ArabicBASIC", "arabicbasic-desktop.exe");
+    Path system = Path.of("C:\\Program Files", "ArabicBASIC", "arabicbasic-desktop.exe");
     Map<String, String> variables =
         Map.of("LOCALAPPDATA", "C:\\Users\\me\\AppData\\Local", "ProgramFiles", "C:\\Program Files");
 
-    List<List<String>> both =
-        DesktopLauncher.candidates("Windows 11", env(variables), p -> p.equals(perUser) || p.equals(system));
+    List<List<String>> all =
+        DesktopLauncher.candidates(
+            "Windows 11", env(variables), p -> p.equals(perUser) || p.equals(perUserPrograms) || p.equals(system));
     List<List<String>> onlySystem = DesktopLauncher.candidates("Windows 11", env(variables), p -> p.equals(system));
     List<List<String>> none = DesktopLauncher.candidates("Windows 11", env(variables), p -> false);
 
-    assertEquals(List.of(List.of(perUser.toString()), List.of(system.toString())), both);
+    assertEquals(
+        List.of(List.of(perUser.toString()), List.of(perUserPrograms.toString()), List.of(system.toString())), all);
     assertEquals(List.of(List.of(system.toString())), onlySystem);
     assertEquals(List.of(), none);
   }

@@ -66,8 +66,7 @@ impl Scope {
     pub fn check(&self, path: &Path) -> Option<PathBuf> {
         let real = resolve(path)?;
         let grants = self.grants.lock().unwrap();
-        let allowed = grants.files.contains(&real)
-            || grants.folders.iter().any(|folder| real.starts_with(folder));
+        let allowed = grants.files.contains(&real) || grants.folders.iter().any(|folder| real.starts_with(folder));
         allowed.then_some(real)
     }
 }

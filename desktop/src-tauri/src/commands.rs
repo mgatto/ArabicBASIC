@@ -102,11 +102,15 @@ pub struct DirEntry {
 }
 
 fn name_of(path: &Path) -> String {
-    path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned())
+    path.file_name()
+        .map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned())
 }
 
 fn located(path: &Path) -> Located {
-    Located { path: path.to_string_lossy().into_owned(), name: name_of(path) }
+    Located {
+        path: path.to_string_lossy().into_owned(),
+        name: name_of(path),
+    }
 }
 
 /// Reads a text file. A leading byte order mark is dropped.
@@ -134,13 +138,22 @@ pub async fn pick_folder(app: AppHandle, scope: State<'_, Scope>) -> Result<Opti
 /// Lets the user pick a file to open.
 #[tauri::command]
 pub async fn pick_file(app: AppHandle, scope: State<'_, Scope>) -> Result<Option<OpenedFile>, String> {
-    let Some(picked) = app.dialog().file().add_filter("ArabicBASIC", &["bas"]).blocking_pick_file() else {
+    let Some(picked) = app
+        .dialog()
+        .file()
+        .add_filter("ArabicBASIC", &["bas"])
+        .blocking_pick_file()
+    else {
         return Ok(None);
     };
     let path = picked.into_path().map_err(|e| e.to_string())?;
     let real = scope.grant_file(&path).ok_or("cannot open that file")?;
     let content = read_text(&real)?;
-    Ok(Some(OpenedFile { path: real.to_string_lossy().into_owned(), name: name_of(&real), content }))
+    Ok(Some(OpenedFile {
+        path: real.to_string_lossy().into_owned(),
+        name: name_of(&real),
+        content,
+    }))
 }
 
 /// Lets the user choose where to save, and saves.
@@ -152,7 +165,11 @@ pub async fn save_file_as(
     suggested_name: String,
     start_in: Option<String>,
 ) -> Result<Option<Located>, String> {
-    let mut dialog = app.dialog().file().add_filter("ArabicBASIC", &["bas"]).set_file_name(suggested_name);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter("ArabicBASIC", &["bas"])
+        .set_file_name(suggested_name);
     if let Some(folder) = start_in.as_deref().and_then(|p| scope.check(Path::new(p))) {
         dialog = dialog.set_directory(folder);
     }
@@ -179,16 +196,26 @@ pub fn list_dir(path: String, scope: State<'_, Scope>) -> Result<Vec<DirEntry>, 
             continue;
         }
         // follow links, but only to what the grants allow
-        let Some(target) = scope.check(&entry.path()) else { continue };
+        let Some(target) = scope.check(&entry.path()) else {
+            continue;
+        };
         let is_dir = target.is_dir();
         if is_dir || name.to_lowercase().ends_with(".bas") {
-            entries.push(DirEntry { name, path: entry.path().to_string_lossy().into_owned(), is_dir });
+            entries.push(DirEntry {
+                name,
+                path: entry.path().to_string_lossy().into_owned(),
+                is_dir,
+            });
         }
         if entries.len() >= 5000 {
             break;
         }
     }
-    entries.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    entries.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
     Ok(entries)
 }
 
@@ -216,7 +243,11 @@ pub async fn ask_save(
     let result = app
         .dialog()
         .message(message)
-        .buttons(MessageDialogButtons::YesNoCancelCustom(save.clone(), discard.clone(), cancel))
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            save.clone(),
+            discard.clone(),
+            cancel,
+        ))
         .blocking_show_with_result();
     Ok(match result {
         MessageDialogResult::Yes => "save",
@@ -242,15 +273,24 @@ pub struct SelftestConfig {
 
 /// `None` in every build but a self-test build.
 #[tauri::command]
-pub fn selftest_config(scope: State<'_, Scope>) -> Option<SelftestConfig> {
+pub fn selftest_config(app: AppHandle, scope: State<'_, Scope>) -> Option<SelftestConfig> {
     if !cfg!(feature = "selftest") {
         return None;
+    }
+    // A window started by a script is not always the active one, and an editor in an inactive window
+    // closes its completion list as soon as it loses focus. Bring it to the front so the checks do
+    // not depend on what else is running.
+    if let Some(window) = tauri::Manager::get_webview_window(&app, "main") {
+        let _ = window.set_focus();
     }
     let folder = std::env::var("ARABICBASIC_SELFTEST_FOLDER")
         .ok()
         .and_then(|path| scope.grant_folder(Path::new(&path)))
         .map(|real| located(&real));
-    Some(SelftestConfig { language: std::env::var("ARABICBASIC_SELFTEST_LANG").ok(), folder })
+    Some(SelftestConfig {
+        language: std::env::var("ARABICBASIC_SELFTEST_LANG").ok(),
+        folder,
+    })
 }
 
 /// The page's self-test result: written to the file named by `ARABICBASIC_SELFTEST_OUT`, then the
@@ -260,7 +300,8 @@ pub fn report_selftest(app: AppHandle, report: String) -> Result<(), String> {
     if !cfg!(feature = "selftest") {
         return Err("this build has no self-test".to_owned());
     }
-    let out = std::env::var("ARABICBASIC_SELFTEST_OUT").map_err(|_| "ARABICBASIC_SELFTEST_OUT is not set".to_owned())?;
+    let out =
+        std::env::var("ARABICBASIC_SELFTEST_OUT").map_err(|_| "ARABICBASIC_SELFTEST_OUT is not set".to_owned())?;
     fs::write(out, report).map_err(|e| e.to_string())?;
     app.exit(0);
     Ok(())

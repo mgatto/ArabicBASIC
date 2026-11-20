@@ -181,14 +181,20 @@ mod tests {
     fn rejects_endless_text_with_no_header_end() {
         let mut parser = FrameParser::new();
 
-        assert!(matches!(parser.push(&vec![b'x'; 70 * 1024]), Err(FrameError::MissingLength(_))));
+        assert!(matches!(
+            parser.push(&vec![b'x'; 70 * 1024]),
+            Err(FrameError::MissingLength(_))
+        ));
     }
 
     #[test]
     fn rejects_a_body_that_is_not_utf8() {
         let mut parser = FrameParser::new();
 
-        assert_eq!(parser.push(b"Content-Length: 2\r\n\r\n\xff\xfe"), Err(FrameError::NotUtf8));
+        assert_eq!(
+            parser.push(b"Content-Length: 2\r\n\r\n\xff\xfe"),
+            Err(FrameError::NotUtf8)
+        );
     }
 
     #[test]
