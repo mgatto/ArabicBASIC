@@ -2,22 +2,23 @@ package com.lisantra.arabicbasic;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.eclipse.lsp4j.CompletionOptions;
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
-import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidChangeWatchedFilesParams;
-import org.eclipse.lsp4j.DidCloseTextDocumentParams;
-import org.eclipse.lsp4j.DidOpenTextDocumentParams;
-import org.eclipse.lsp4j.DidSaveTextDocumentParams;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.InitializeResult;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.ServerInfo;
+import org.eclipse.lsp4j.SemanticTokensWithRegistrationOptions;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
+import org.eclipse.lsp4j.TextDocumentSyncOptions;
 import org.eclipse.lsp4j.jsonrpc.Launcher;
 import org.eclipse.lsp4j.launch.LSPLauncher;
 import org.eclipse.lsp4j.services.LanguageClient;
@@ -27,15 +28,34 @@ import org.eclipse.lsp4j.services.TextDocumentService;
 import org.eclipse.lsp4j.services.WorkspaceService;
 
 /**
- * Language Server Protocol server for ArabicBASIC. For now it only completes the handshake and
- * asks for full-text document sync; diagnostics, completion and navigation are added on top of this.
+ * Language Server Protocol server for ArabicBASIC: diagnostics (syntax errors and names used
+ * before they are defined), completion, hover, go to definition, find references, document symbols
+ * and semantic tokens.
  */
 public final class ArabicBasicLanguageServer
-    implements LanguageServer, LanguageClientAware, TextDocumentService, WorkspaceService {
+    implements LanguageServer, LanguageClientAware, WorkspaceService {
 
   private final CompletableFuture<Void> done = new CompletableFuture<>();
   private final AtomicBoolean shutdownRequested = new AtomicBoolean();
+  private final Locale messageLocaleOverride;
+  private final ArabicBasicTextDocumentService textDocuments;
   private volatile LanguageClient client;
+  private volatile RuntimeMessages messages;
+
+  /** A server that answers in the language the editor asks for, or Arabic if it does not say. */
+  public ArabicBasicLanguageServer() {
+    this(null);
+  }
+
+  /**
+   * @param messageLocaleOverride language for messages whatever the editor asks for, or {@code
+   *     null} to follow the editor
+   */
+  public ArabicBasicLanguageServer(Locale messageLocaleOverride) {
+    this.messageLocaleOverride = messageLocaleOverride;
+    this.messages = new RuntimeMessages(messageLocaleOverride != null ? messageLocaleOverride : Locales.arabic());
+    this.textDocuments = new ArabicBasicTextDocumentService(() -> client, () -> messages);
+  }
 
   /**
    * Serves the protocol until {@code exit} arrives or {@code in} reaches end of input.
@@ -93,8 +113,29 @@ public final class ArabicBasicLanguageServer
 
   @Override
   public CompletableFuture<InitializeResult> initialize(InitializeParams params) {
+    if (messageLocaleOverride == null && params != null) {
+      String tag = params.getLocale();
+      if (tag != null && !tag.isBlank()) {
+        messages = new RuntimeMessages(Locale.forLanguageTag(tag.replace('_', '-')));
+      }
+    }
+
     ServerCapabilities capabilities = new ServerCapabilities();
-    capabilities.setTextDocumentSync(TextDocumentSyncKind.Full);
+    capabilities.setPositionEncoding("utf-16");
+
+    TextDocumentSyncOptions sync = new TextDocumentSyncOptions();
+    sync.setOpenClose(true);
+    sync.setChange(TextDocumentSyncKind.Full);
+    capabilities.setTextDocumentSync(sync);
+
+    capabilities.setCompletionProvider(new CompletionOptions(false, List.of()));
+    capabilities.setHoverProvider(true);
+    capabilities.setDefinitionProvider(true);
+    capabilities.setReferencesProvider(true);
+    capabilities.setDocumentSymbolProvider(true);
+    capabilities.setSemanticTokensProvider(
+        new SemanticTokensWithRegistrationOptions(SemanticTokenEncoder.legend(), true));
+
     return CompletableFuture.completedFuture(
         new InitializeResult(capabilities, new ServerInfo("arabicbasic")));
   }
@@ -112,25 +153,13 @@ public final class ArabicBasicLanguageServer
 
   @Override
   public TextDocumentService getTextDocumentService() {
-    return this;
+    return textDocuments;
   }
 
   @Override
   public WorkspaceService getWorkspaceService() {
     return this;
   }
-
-  @Override
-  public void didOpen(DidOpenTextDocumentParams params) {}
-
-  @Override
-  public void didChange(DidChangeTextDocumentParams params) {}
-
-  @Override
-  public void didClose(DidCloseTextDocumentParams params) {}
-
-  @Override
-  public void didSave(DidSaveTextDocumentParams params) {}
 
   @Override
   public void didChangeConfiguration(DidChangeConfigurationParams params) {}

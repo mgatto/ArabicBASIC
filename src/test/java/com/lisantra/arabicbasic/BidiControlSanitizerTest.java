@@ -18,4 +18,17 @@ class BidiControlSanitizerTest {
 
     assertEquals("صار س = \"أ\u200Fب\"", BidiControlSanitizer.stripDirectionalMarks(input));
   }
+
+  @Test
+  void sanitizeReportsWhereEveryKeptCharacterCameFrom() {
+    String input = "ن\u200F=\"\u200F\"";
+
+    BidiControlSanitizer.Sanitized sanitized = BidiControlSanitizer.sanitize(input);
+
+    assertEquals("ن=\"\u200F\"", sanitized.text());
+    assertEquals(sanitized.text().length() + 1, sanitized.rawIndex().length);
+    assertEquals(0, sanitized.rawIndex()[0]); // ن
+    assertEquals(2, sanitized.rawIndex()[1]); // = (the mark before it was dropped)
+    assertEquals(input.length(), sanitized.rawIndex()[sanitized.text().length()]);
+  }
 }

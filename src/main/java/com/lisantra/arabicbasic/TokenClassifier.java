@@ -45,7 +45,8 @@ public final class TokenClassifier {
     return removeOverlaps(spans);
   }
 
-  private static TokenType classifyToken(Token token) {
+  /** The highlighting class of a lexer token, or {@code null} if it has none (identifiers, operators). */
+  public static TokenType classifyToken(Token token) {
     int type = token.getType();
     if (type == Token.EOF) {
       return null;
@@ -65,14 +66,17 @@ public final class TokenClassifier {
       return null;
     }
 
-    if (symbolic.contains("_KW")
-        || symbolic.endsWith("_FN")
-        || symbolic.startsWith("BOOL_")
-        || "NEXT_ADJ".equals(symbolic)
-        || "STACK_EMPTY_PRED".equals(symbolic)) {
-      return TokenType.KEYWORD;
-    }
-    return null;
+    return isKeywordSymbolicName(symbolic) ? TokenType.KEYWORD : null;
+  }
+
+  /** Whether the lexer rule with this symbolic name is a keyword, built-in function or constant. */
+  static boolean isKeywordSymbolicName(String symbolic) {
+    return symbolic != null
+        && (symbolic.contains("_KW")
+            || symbolic.endsWith("_FN")
+            || symbolic.startsWith("BOOL_")
+            || "NEXT_ADJ".equals(symbolic)
+            || "STACK_EMPTY_PRED".equals(symbolic));
   }
 
   private static List<TokenSpan> removeOverlaps(List<TokenSpan> spans) {

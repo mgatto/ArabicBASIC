@@ -54,10 +54,19 @@ final class ProtocolCommands {
       versionProvider = ManifestVersionProvider.class,
       resourceBundle = "Messages")
   static final class Lsp implements Callable<Integer> {
+    @CommandLine.ParentCommand private App parent;
+
     @Override
     public Integer call() {
+      Locale messageLocale;
+      try {
+        messageLocale = parent.messageLocale();
+      } catch (IllegalArgumentException e) {
+        System.err.println(e.getMessage());
+        return 2;
+      }
       OutputStream out = claimStdout();
-      return new ArabicBasicLanguageServer().serve(System.in, out);
+      return new ArabicBasicLanguageServer(messageLocale).serve(System.in, out);
     }
   }
 }
