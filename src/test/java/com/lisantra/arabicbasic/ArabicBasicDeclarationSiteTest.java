@@ -31,7 +31,7 @@ class ArabicBasicDeclarationSiteTest {
     ArabicBASICLexer lexer = new ArabicBASICLexer(CharStreams.fromString(source, "<test>"));
     ArabicBASIC parser = new ArabicBASIC(new CommonTokenStream(lexer));
     InterpreterVisitor visitor =
-        new InterpreterVisitor(arabicLocale(), Locale.ENGLISH, globalScope, false);
+        new InterpreterVisitor(arabicLocale(), Locale.ENGLISH, globalScope, false, new StringSessionIO(), new CancellationToken());
     return assertThrows(
         ArabicBasicRuntimeException.class, () -> visitor.visit(parser.program()), source);
   }
@@ -105,7 +105,7 @@ class ArabicBasicDeclarationSiteTest {
     ArabicBASICLexer lexer = new ArabicBASICLexer(CharStreams.fromString(source, "<test>"));
     ArabicBASIC parser = new ArabicBASIC(new CommonTokenStream(lexer));
     InterpreterVisitor visitor =
-        new InterpreterVisitor(arabicLocale(), Locale.forLanguageTag("ar"), globalScope, false);
+        new InterpreterVisitor(arabicLocale(), Locale.forLanguageTag("ar"), globalScope, false, new StringSessionIO(), new CancellationToken());
     ArabicBasicRuntimeException ex =
         assertThrows(
             ArabicBasicRuntimeException.class, () -> visitor.visit(parser.program()), source);

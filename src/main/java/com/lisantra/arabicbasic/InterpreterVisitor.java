@@ -1,8 +1,6 @@
 package com.lisantra.arabicbasic;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.ArrayDeque;
 import java.text.NumberFormat;
 import java.text.ParseException;
@@ -23,17 +21,28 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
   private final RuntimeMessages msgs;
   private final Map<String, Variable> globalScope;
   private final boolean showDebug;
+  private final SessionIO io;
+  private final CancellationToken cancellation;
 
   public InterpreterVisitor(
       Locale arabicLocale,
       Locale messageLocale,
       Map<String, Variable> globalScope,
-      boolean showDebug) {
+      boolean showDebug,
+      SessionIO io,
+      CancellationToken cancellation) {
     super();
     this.arabicLocale = Objects.requireNonNull(arabicLocale);
     this.msgs = new RuntimeMessages(Objects.requireNonNull(messageLocale));
     this.globalScope = globalScope;
     this.showDebug = showDebug;
+    this.io = Objects.requireNonNull(io);
+    this.cancellation = Objects.requireNonNull(cancellation);
+  }
+
+  /** Writes a {@code --debug} trace line through the session's debug channel. */
+  private void debug(Object message) {
+    io.debug(String.valueOf(message));
   }
 
   private ArabicBasicRuntimeException error(String key, DeclarationSite site, Object... formatArgs) {
@@ -57,7 +66,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
   public Object visitProgram(ArabicBASIC.ProgramContext ctx) {
     if (showDebug)
-      System.out.println("I visited Program");
+      debug("I visited Program");
 
     return visitChildren(ctx);
   }
@@ -65,21 +74,22 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
   /* This is where we'd implement lexical block scope if we wanted */
   public Object visitBlock(ArabicBASIC.BlockContext ctx) {
     if (showDebug)
-      System.out.println("I visited Block");
+      debug("I visited Block");
 
     return visitChildren(ctx);
   }
 
   public Object visitStatement(ArabicBASIC.StatementContext ctx) {
+    cancellation.throwIfCancelled();
     if (showDebug)
-      System.out.println("I visited Statement");
+      debug("I visited Statement");
 
     return visitChildren(ctx);
   }
 
   public Void visitSimpleAssignment(ArabicBASIC.SimpleAssignmentContext ctx) {
     if (showDebug)
-      System.out.println("I visited Simple Assignment");
+      debug("I visited Simple Assignment");
 
     /*
      * If val is another variable [A = B], then a new value is returned; is
@@ -150,14 +160,14 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
   public Void visitArrayAssignment(ArabicBASIC.ArrayAssignmentContext ctx) {
     if (showDebug)
-      System.out.println("I visited Array Assignment");
+      debug("I visited Array Assignment");
 
     /* we don't need to create a new symbol for element assignment */
     String id = ctx.IDENTIFIER().getSymbol().getText();
     Integer index = (Integer) visit(ctx.subscript());
 
     if (showDebug)
-      System.out.println("Index = " + index);
+      debug("Index = " + index);
 
     // get the widened, stored Variable associated with id. It should be an Array,
     // but better to not cast it and instead to test for class type
@@ -174,7 +184,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     // visit expression to get value to insert
     Value newElement = (Value) visit(ctx.expression());
     if (showDebug)
-      System.out.println("New element = " + newElement);
+      debug("New element = " + newElement);
 
     // TODO check type of value to insert; check the Value's originalType
 
@@ -398,7 +408,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
    */
   public Value visitName(ArabicBASIC.NameContext ctx) {
     if (showDebug)
-      System.out.println("I visited Identifier");
+      debug("I visited Identifier");
 
     String id = ctx.IDENTIFIER().getText();
     if (!globalScope.containsKey(id)) {
@@ -412,7 +422,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
   @Override
   public Value visitArrayAccess(ArabicBASIC.ArrayAccessContext ctx) {
     if (showDebug)
-      System.out.println("I visited array access");
+      debug("I visited array access");
 
     String id = ctx.IDENTIFIER().getText();
     if (!globalScope.containsKey(id)) {
@@ -480,7 +490,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
   public Value visitArrayCreation(ArabicBASIC.ArrayCreationContext ctx) {
     if (showDebug)
-      System.out.println("I visited Array Creation");
+      debug("I visited Array Creation");
 
     // get array_size
     Integer size = (Integer) visit(ctx.arraySize());
@@ -542,19 +552,19 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     // How many conditions to run?
     int testCount = ctx.booleanExpression().size();
     if (showDebug)
-      System.out.println("There are " + testCount + " IFs and ELSE IFs.");
+      debug("There are " + testCount + " IFs and ELSE IFs.");
 
     /* how many blocks are here? */
     int blockCount = ctx.block().size();
     if (showDebug)
-      System.out.println("There are " + blockCount + " blocks in this IF statement.");
+      debug("There are " + blockCount + " blocks in this IF statement.");
 
     for (int i = 0; i < testCount; i++) {
       // it could be Boolean or Value from atomicBoolean rule
       Object conditionalExpr = visit(ctx.booleanExpression(i));
       condition = coerceCondition(conditionalExpr);
       if (showDebug)
-        System.out.println(
+        debug(
             "condition #" + i + ": " + ctx.booleanExpression(i).getText() + " is " + condition);
 
       if (Boolean.TRUE.equals(condition)) {
@@ -602,7 +612,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     condition = coerceCondition(conditionalExpr);
 
     if (showDebug)
-      System.out.println(
+      debug(
           "condition " + ": " + ctx.booleanExpression().getText() + " is " + condition);
 
     if (Boolean.TRUE.equals(condition)) {
@@ -629,7 +639,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     String op = ctx.comp.getText();
 
     if (showDebug) {
-      System.out.println("left: " + left.getVal() + " " + op + " right: " + right.getVal());
+      debug("left: " + left.getVal() + " " + op + " right: " + right.getVal());
     }
 
     switch (op) {
@@ -686,9 +696,9 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     Boolean right = coerceCondition(visit(ctx.booleanExpression(1)));
 
     if (showDebug)
-      System.out.println(left);
+      debug(left);
     if (showDebug)
-      System.out.println(right);
+      debug(right);
 
     return (left && right);
   }
@@ -699,9 +709,9 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     Boolean right = coerceCondition(visit(ctx.booleanExpression(1)));
 
     if (showDebug)
-      System.out.println(left);
+      debug(left);
     if (showDebug)
-      System.out.println(right);
+      debug(right);
 
     return (left || right);
   }
@@ -737,7 +747,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
   @Override
   public Void visitPrint(ArabicBASIC.PrintContext ctx) {
     if (showDebug)
-      System.out.println("I visited Print");
+      debug("I visited Print");
 
     // loop through how many expressions there are
     int exprCount = ctx.expression().size();
@@ -758,7 +768,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
       Object boxedPrimitive = exprToPrint.getVal();
 
       if (showDebug)
-        System.out.println(boxedPrimitive);
+        debug(boxedPrimitive);
 
       // Odd situation in an array where it's wrapped again
       if (exprToPrint.getVal() instanceof Value) {
@@ -776,7 +786,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
           // TODO this is a good use case for recursion!
           // arabicNumberFormat = NumberFormat.getNumberInstance(this.arabicLocale);
           // System.out.println(arabicNumberFormat.format(boxedPrimitive));
-          System.out.println(element.getVal());
+          io.println(String.valueOf(element.getVal()));
         }
 
         return null;
@@ -784,14 +794,14 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
       switch (exprToPrint.getOriginalType()) {
         case "String":
-          System.out.print(boxedPrimitive + spacingSeparator);
+          io.print(boxedPrimitive + spacingSeparator);
           break;
         case "Boolean":
-          System.out.print((Boolean.TRUE.equals(boxedPrimitive) ? "صحيح" : "خطأ") + spacingSeparator);
+          io.print((Boolean.TRUE.equals(boxedPrimitive) ? "صحيح" : "خطأ") + spacingSeparator);
           break;
         case "Real":
           arabicNumberFormat = NumberFormat.getNumberInstance(this.arabicLocale);
-          System.out.println(arabicNumberFormat.format(boxedPrimitive));
+          io.println(arabicNumberFormat.format(boxedPrimitive));
           break;
         case "Integer":
           arabicNumberFormat = NumberFormat.getNumberInstance(this.arabicLocale);
@@ -806,7 +816,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
            */
 
           boxedPrimitive = ((Double) boxedPrimitive).intValue();
-          System.out.println(arabicNumberFormat.format(boxedPrimitive));
+          io.println(arabicNumberFormat.format(boxedPrimitive));
           break;
 
         case "Array":
@@ -825,14 +835,14 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
     ListIterator<Token> varTokenIter = ctx.var.listIterator();
     while (varTokenIter.hasNext()) {
-      System.out.println(); // blank line before prompt
+      io.println(); // blank line before prompt
 
       // the prompt should apply to each variable in the list, but only printed once
       if (ctx.prompt != null && varTokenIter.nextIndex() == 0) {
-        System.out.print(ctx.prompt.getText().replaceAll("^\"|\"$", "") + " ");
+        io.print(ctx.prompt.getText().replaceAll("^\"|\"$", "") + " ");
       } else {
         // if no prompt, default to "?"
-        System.out.print("? ");
+        io.print("? ");
       }
 
       Integer intInput = null;
@@ -846,9 +856,11 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
       try {
         // get line input
-        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in)); // using java.io.*
-        String input = reader.readLine(); // it reads everything into string
-        // or, String str = System.console().readLine();
+        String input = io.readLine(); // it reads everything into string
+        cancellation.throwIfCancelled();
+        if (input == null) {
+          throw error("error.inputEndOfInput", DeclarationSite.from(varToken));
+        }
 
         // Nested exceptions and use of exceptions like this is considered bad style.
         try {
@@ -915,9 +927,9 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     }
 
     if (showDebug)
-      System.out.printf("lower=%d%n", lower);
+      debug("lower=" + lower);
     if (showDebug)
-      System.out.printf("upper=%d%n", upper);
+      debug("upper=" + upper);
 
     // 1. instantiate control variable = "lower" and add it to var table
     String id = ctx.control.getText();
@@ -937,6 +949,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     // Start Java while loop
     // 2. if control var is less than "upper", then visit(block)
     while (counter >= lower && counter <= upper) {
+      cancellation.throwIfCancelled();
       // 3. store updated value FIRST
       controlVal.setVal((double) counter);
       controlVar.markWriteFromSource(controlWriteSite);
@@ -945,7 +958,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
       visit(ctx.block());
 
       if (showDebug)
-        System.out.printf("counter=%d%n", counter);
+        debug("counter=" + counter);
 
       // 4. increment control var by step
       counter += step;
@@ -971,10 +984,11 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
 
     // it could be Boolean or Value from atomicBoolean rule
     while (condition) {
+      cancellation.throwIfCancelled();
       Object conditionalExpr = visit(ctx.booleanExpression());
       condition = coerceCondition(conditionalExpr);
       if (showDebug)
-        System.out.println("condition: " + ctx.booleanExpression().getText() + " is " + condition);
+        debug("condition: " + ctx.booleanExpression().getText() + " is " + condition);
 
       if (Boolean.FALSE.equals(condition)) {
         break;
@@ -1048,7 +1062,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     Value argValue = (Value) visit(ctx.variable());
     // Object actualArgumentContent = argValue.getVal();
     if (showDebug)
-      System.out.println(argValue);
+      debug(argValue);
 
     // 3. check it has the argument (s) <-- grammar takes care of it,
     // and any type mismatch will be caught by visitNumeric/visitText() etc
@@ -1073,7 +1087,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
     // table
     Value fnResult2 = (Value) visit(fnVar.getBody()); // should return a Value() instance
     if (showDebug)
-      System.out.println(fnResult2);
+      debug(fnResult2);
 
     // 6. Destroy the arg variable in the symbol table
     globalScope.remove(fnVar.getArg());
@@ -1127,7 +1141,7 @@ public class InterpreterVisitor extends ArabicBASICBaseVisitor<Object> {
         retValue.setOriginalType("Integer");
 
         if (showDebug)
-          System.out.println(retValue);
+          debug(retValue);
         break;
 
       case "LEFT":

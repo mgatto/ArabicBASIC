@@ -2,8 +2,14 @@ name: Release
 
 # Builds GraalVM native executables on each target OS/CPU (Native Image cannot
 # cross-compile), then wraps them in installers:
-#   macOS   universal .pkg (arm64 + x64 merged with lipo)
-#   Windows Inno Setup .exe (x64)
+#
+#   command line only (the interpreter, on the PATH)
+#     macOS     universal .pkg (arm64 + x64 merged with lipo)
+#     Windows   Inno Setup .exe (x64)
+#   desktop app (the editor and REPL window, with the interpreter inside it)
+#     macOS     universal .dmg
+#     Windows   .exe setup (x64)
+#     Linux     .deb for x86_64 and for arm64; it also puts `arabicbasic` on the PATH
 #
 # Triggers:
 #   - a pushed tag matching v<semver> whose commit is on main: builds, creates the
@@ -44,9 +50,17 @@ env:
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || (github.event_name == 'push' && github.ref_name) || '' }}
 
 jobs:
-  # JVM gate: unit tests must pass, and the tag must match pom.xml's version.
+  # Everything in ci.yml: Java tests, the web UI, the desktop shell.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+    with:
+      # the same expression as RELEASE_TAG below; `env` is not available in `with`
+      ref: ${{ github.event.release.tag_name || inputs.tag || (github.event_name == 'push' && github.ref_name) || '' }}
+
+  # The tag must match pom.xml's version; the version is the one the installers carry.
   verify:
-    name: Test and resolve version
+    name: Resolve version
     runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -94,12 +108,9 @@ jobs:
           echo "Set the 'tag' input when 'upload' is enabled."
           exit 1
 
-      - name: Unit tests
-        run: mvn -B test
-
   native:
     name: Native image (${{ matrix.name }})
-    needs: verify
+    needs: [verify, checks]
     strategy:
       fail-fast: false
       matrix:
@@ -107,6 +118,9 @@ jobs:
           - { name: macos-arm64, os: macos-latest, exe: arabicbasic }
           - { name: macos-x64, os: macos-15-intel, exe: arabicbasic }
           - { name: windows-x64, os: windows-latest, exe: arabicbasic.exe }
+          # Built on Ubuntu 24.04, so the binary needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+).
+          - { name: linux-x64, os: ubuntu-24.04, exe: arabicbasic }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, exe: arabicbasic }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -147,13 +161,20 @@ jobs:
             done
           fi
 
-      # The REPL uses JLine only on a real terminal (System.console() != null), so the
-      # smoke test above never reaches it. Run it on a pseudo-TTY: this catches Native
-      # Image errors such as "Support for Arena.ofShared is not active".
-      - name: REPL smoke test (pseudo-TTY)
+      # `session` and `lsp` speak JSON-RPC through reflection (Gson, dynamic proxies), which
+      # Native Image needs registered. A missing registration only shows up at run time, so
+      # drive both subcommands of the real binary.
+      - name: Protocol smoke test (session and lsp)
+        shell: bash
+        run: python3 scripts/protocol-smoke.py "target/${{ matrix.exe }}"
+
+      # A script piped on stdin runs as one program.
+      - name: Piped script smoke test
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 scripts/repl-smoke.py "target/${{ matrix.exe }}"
+        run: |
+          out="$(printf 'اطبع ١\n' | "target/${{ matrix.exe }}")"
+          [ "$out" = "١" ] || { echo "unexpected output: $out"; exit 1; }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -314,9 +335,296 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
+  # The desktop app: a Tauri window around the web UI, with the native interpreter bundled inside as
+  # its helper. One job per platform; macOS builds a single universal app from both native binaries.
+  package-desktop:
+    name: Desktop app (${{ matrix.name }})
+    needs: [verify, native]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-universal, os: macos-latest, label: macos-universal }
+          - { name: windows-x64, os: windows-latest, label: windows-x64-setup, triple: x86_64-pc-windows-msvc, native: native-windows-x64, exe: arabicbasic.exe }
+          - { name: linux-x64, os: ubuntu-24.04, label: linux-amd64, triple: x86_64-unknown-linux-gnu, native: native-linux-x64, exe: arabicbasic }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, label: linux-arm64, triple: aarch64-unknown-linux-gnu, native: native-linux-arm64, exe: arabicbasic }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            desktop/package-lock.json
+            desktop/ui/package-lock.json
+
+      - name: System libraries for the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+          key: ${{ matrix.name }}
+
+      - name: Install
+        shell: bash
+        run: |
+          npm ci --prefix desktop
+          npm ci --prefix desktop/ui
+
+      - uses: actions/download-artifact@v8
+        if: runner.os == 'macOS'
+        with:
+          pattern: native-macos-*
+          path: native
+
+      - uses: actions/download-artifact@v8
+        if: runner.os != 'macOS'
+        with:
+          name: ${{ matrix.native }}
+          path: native
+
+      # Tauri signs and notarizes the app itself when it is given these. They are only passed on
+      # when every secret they need exists: an empty value would count as "configured" and fail.
+      - name: Configure macOS signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CERT: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_APP_SIGN_IDENTITY }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -n "$CERT" ] && [ -n "$CERT_PASSWORD" ] && [ -n "$IDENTITY" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$CERT"
+              echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PASSWORD"
+              echo "APPLE_SIGNING_IDENTITY=$IDENTITY"
+            } >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            if [ -n "$NOTARY_ID" ] && [ -n "$NOTARY_TEAM" ] && [ -n "$NOTARY_PASSWORD" ]; then
+              {
+                echo "APPLE_ID=$NOTARY_ID"
+                echo "APPLE_TEAM_ID=$NOTARY_TEAM"
+                echo "APPLE_PASSWORD=$NOTARY_PASSWORD"
+              } >> "$GITHUB_ENV"
+              echo "NOTARIZED=true" >> "$GITHUB_ENV"
+            else
+              echo "::warning::Signing without notarization: the Apple ID secrets are missing"
+            fi
+          else
+            # "-" is an ad-hoc signature: Apple Silicon needs some signature to run the app at all
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "::notice::No Apple signing secrets: the app is ad-hoc signed and not notarized"
+          fi
+
+      # Making the disk image sometimes fails on a runner with "Resource busy" (the volume it just
+      # made cannot be ejected); a second try works.
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if node scripts/build.mjs --universal ../native/native-macos-arm64/arabicbasic ../native/native-macos-x64/arabicbasic; then
+              exit 0
+            fi
+            echo "::warning::build attempt $attempt failed"
+            for volume in /Volumes/ArabicBASIC*; do
+              [ -d "$volume" ] && hdiutil detach "$volume" -force || true
+            done
+            find src-tauri/target -name 'rw.*.dmg' -delete
+            sleep 5
+          done
+          exit 1
+
+      - name: Build
+        if: runner.os != 'macOS'
+        working-directory: desktop
+        shell: bash
+        run: node scripts/build.mjs --target "${{ matrix.triple }}" --from "../native/${{ matrix.exe }}"
+
+      - name: Collect the installer
+        working-directory: desktop
+        shell: bash
+        run: node scripts/collect.mjs --label "${{ matrix.label }}" --out ../dist
+
+      # The .deb must hold the app, the interpreter on the PATH, and a menu entry; installing it
+      # must pull in everything the app links against, and the installed interpreter must run.
+      - name: Verify the package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          deb="$(ls dist/*.deb)"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb" | tee contents.txt
+          grep -E ' \./usr/bin/arabicbasic$' contents.txt
+          grep -E ' \./usr/bin/arabicbasic-desktop$' contents.txt
+          grep -E '\.desktop$' contents.txt
+          dpkg-deb --field "$deb" Version | grep -F "$VERSION"
+          sudo apt-get install -y "./$deb"
+          arabicbasic --version | grep -F "$VERSION"
+          out="$(printf 'اطبع ١\n' | arabicbasic)"
+          [ "$out" = "١" ] || { echo "unexpected output: $out"; exit 1; }
+          if ldd /usr/bin/arabicbasic-desktop | grep 'not found'; then
+            echo "the app links against libraries the package does not bring"
+            exit 1
+          fi
+          python3 scripts/protocol-smoke.py arabicbasic
+
+      - name: Verify the app (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app="desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/ArabicBASIC.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          for exe in arabicbasic-desktop arabicbasic; do
+            lipo -archs "$app/Contents/MacOS/$exe" | tee archs.txt
+            grep -q arm64 archs.txt && grep -q x86_64 archs.txt
+          done
+          "$app/Contents/MacOS/arabicbasic" --version | grep -F "$VERSION"
+          if [ "${NOTARIZED:-}" = "true" ]; then
+            xcrun stapler validate "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+          fi
+          # the disk image holds the app
+          mount="$(mktemp -d)"
+          hdiutil attach dist/*.dmg -mountpoint "$mount" -nobrowse -readonly
+          test -d "$mount/ArabicBASIC.app"
+          for _ in 1 2 3; do hdiutil detach "$mount" && break; sleep 3; done
+
+      # Installs where a user would, and checks the app lands where `arabicbasic` looks for it when
+      # run with no program (DesktopLauncher.java), and that the interpreter inside it runs.
+      - name: Install and verify (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\*.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $places = @("$env:LOCALAPPDATA\ArabicBASIC", "$env:LOCALAPPDATA\Programs\ArabicBASIC")
+          $dir = $places | Where-Object { Test-Path "$_\arabicbasic-desktop.exe" } | Select-Object -First 1
+          if (-not $dir) {
+            Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter "arabicbasic*.exe" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+            throw "the app is not where DesktopLauncher looks: $($places -join ', ')"
+          }
+          $version = & "$dir\arabicbasic.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "the installed interpreter failed" }
+          if (($version -join "`n") -notmatch [regex]::Escape($env:VERSION)) { throw "unexpected version: $version" }
+          Start-Process -FilePath "$dir\uninstall.exe" -ArgumentList "/S" -Wait
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-desktop-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  # The self-test runs inside the real web view of each platform (WKWebView, WebView2, WebKitGTK),
+  # which is where right-to-left layout differs. It has to be proven on Windows and Linux before it
+  # can block a release: until then a failure there is reported in the job summary and as a failed
+  # step, but does not stop the release.
+  desktop-selftest:
+    name: Desktop self-test (${{ matrix.name }})
+    needs: [verify, native]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-latest, native: native-macos-arm64, exe: arabicbasic, blocking: false }
+          - { name: windows-x64, os: windows-latest, native: native-windows-x64, exe: arabicbasic.exe, blocking: false }
+          - { name: linux-x64, os: ubuntu-24.04, native: native-linux-x64, exe: arabicbasic, blocking: false }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, native: native-linux-arm64, exe: arabicbasic, blocking: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            desktop/package-lock.json
+            desktop/ui/package-lock.json
+
+      - name: System libraries for the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb libgl1-mesa-dri
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+          key: selftest-${{ matrix.name }}
+
+      - name: Install
+        shell: bash
+        run: |
+          npm ci --prefix desktop
+          npm ci --prefix desktop/ui
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.native }}
+          path: native
+
+      - name: Build the self-test app
+        working-directory: desktop
+        shell: bash
+        run: node scripts/build.mjs --selftest --from "../native/${{ matrix.exe }}"
+
+      - name: Run the self-test
+        continue-on-error: ${{ !matrix.blocking }}
+        working-directory: desktop
+        shell: bash
+        env:
+          # software rendering: the runners have no GPU, and WebKitGTK needs telling
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          run() {
+            if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python3 scripts/selftest.py; else python3 scripts/selftest.py; fi
+          }
+          status=0
+          run | tee selftest.log || status=$?
+          {
+            echo "### Desktop self-test (${{ matrix.name }})"
+            echo '```'
+            cat selftest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
   publish:
     name: Checksums and attach to release
-    needs: [package-macos, package-windows]
+    needs: [package-macos, package-windows, package-desktop, desktop-selftest]
     if: github.event_name == 'release' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload && inputs.tag != '')
     runs-on: ubuntu-26.04
     steps:

@@ -1,0 +1,504 @@
+/* One theme, in CSS variables. Layout uses logical properties (inline/block, start/end), so it
+   mirrors by itself when the window direction flips between rtl (Arabic) and ltr (English). */
+
+:root {
+  --bg: #14161a;
+  --bg-raised: #1b1e24;
+  --bg-input: #0f1114;
+  --border: #2b2f38;
+  --text: #d8dce3;
+  --muted: #8a93a3;
+  --accent: #5aa9ff;
+  --accent-text: #0b1220;
+  --danger: #ff7b72;
+  --warning: #e3b341;
+  --ok: #56d364;
+
+  --tok-keyword: #ff9d5c;
+  --tok-number: #7ee0a0;
+  --tok-string: #e6c07b;
+  --tok-comment: #6f7a8c;
+  --tok-name: #c3cdde;
+
+  --font-code: "JetBrains Mono", "Noto Sans Arabic", ui-monospace, monospace;
+  --font-ui: "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font-ui);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- toolbar ------------------------------------------------------------------------------ */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--bg-raised);
+  border-block-end: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.toolbar h1 {
+  margin: 0;
+  margin-inline-end: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: var(--font-code);
+  letter-spacing: 0.02em;
+}
+
+.spacer {
+  flex: 1;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: #262a33;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.8rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #2f3440;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #7bbcff;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 0.1rem 0.3rem;
+  text-decoration: underline;
+}
+
+button:focus-visible,
+.repl-jumpable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status[data-state="running"],
+.status[data-state="waiting-input"] {
+  color: var(--warning);
+}
+
+.status[data-state="connected"],
+.status[data-state="idle"] {
+  color: var(--ok);
+}
+
+.status[data-state="disconnected"] {
+  color: var(--danger);
+}
+
+/* ---- panes -------------------------------------------------------------------------------- */
+
+main {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+@media (min-width: 1000px) {
+  main {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.pane {
+  min-block-size: 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.repl-pane {
+  border-block-start: 1px solid var(--border);
+  background: var(--bg-input);
+}
+
+@media (min-width: 1000px) {
+  .repl-pane {
+    border-block-start: none;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.75rem;
+  background: var(--bg-raised);
+  border-block-end: 1px solid var(--border);
+}
+
+.pane-header h2 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ---- editor ------------------------------------------------------------------------------- */
+
+.editor-host {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+}
+
+.editor-host .cm-editor {
+  flex: 1;
+  min-inline-size: 0;
+  background: var(--bg);
+}
+
+.cm-editor {
+  font-family: var(--font-code);
+  font-size: 16px;
+  color: var(--text);
+}
+
+/* CodeMirror measures the width of a character on a line of Latin text it adds to the editor for
+   the purpose (inline width 99999px). In a right-to-left window WebKit splits that line into one
+   rectangle per word, CodeMirror reads the first, and the width comes out as a third of a letter.
+   Hover tooltips use it as a margin, so they never appeared. Reading the line left to right
+   gives one rectangle. selftest.ts and the end-to-end test check the result. */
+.cm-content > .cm-line[style*="99999px"] {
+  direction: ltr;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-scroller {
+  font-family: inherit;
+  line-height: 1.7;
+}
+
+.cm-editor .cm-gutters {
+  background: var(--bg-raised);
+  color: var(--muted);
+  border: none;
+}
+
+.cm-editor .cm-activeLine {
+  background: #ffffff0a;
+}
+
+.cm-editor .cm-activeLineGutter {
+  background: #ffffff10;
+  color: var(--text);
+}
+
+.cm-cursor {
+  border-inline-start-color: var(--text);
+}
+
+.cm-selectionBackground,
+.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: #3a5a8a !important;
+}
+
+.tok-keyword {
+  color: var(--tok-keyword);
+  font-weight: 700;
+}
+
+.tok-number {
+  color: var(--tok-number);
+}
+
+.tok-string {
+  color: var(--tok-string);
+}
+
+.tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+
+.tok-name {
+  color: var(--tok-name);
+}
+
+/* squiggles, tooltips and the completion list: the library's defaults, adapted to the theme */
+.cm-editor .cm-tooltip,
+.cm-tooltip {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.cm-tooltip-autocomplete ul li[aria-selected] {
+  background: #3a5a8a;
+  color: var(--text);
+}
+
+/* Problems the language server reports. The lint package's own theme is not loaded (see
+   diagnosticTooltip.ts), so the underlines are styled here. */
+.cm-lintRange {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-underline-offset: 3px;
+}
+
+.cm-lintRange-error {
+  text-decoration-color: var(--danger);
+}
+
+.cm-lintRange-warning {
+  text-decoration-color: var(--warning);
+}
+
+.cm-lintRange-info,
+.cm-lintRange-hint {
+  text-decoration-color: var(--accent);
+}
+
+.diagnostic-tooltip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cm-diagnostic {
+  font-family: var(--font-ui);
+  padding: 0.25rem 0.6rem;
+  border-inline-start: 4px solid var(--accent);
+}
+
+.cm-diagnostic-error {
+  border-inline-start-color: var(--danger);
+}
+
+.cm-diagnostic-warning {
+  border-inline-start-color: var(--warning);
+}
+
+/* ---- REPL --------------------------------------------------------------------------------- */
+
+.repl-log {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-code);
+  font-size: 15px;
+}
+
+.repl-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* keep each line's own direction from leaking into its neighbours */
+  unicode-bidi: isolate;
+}
+
+.entry-input {
+  color: var(--accent);
+}
+
+.entry-input::before {
+  content: "› ";
+  color: var(--muted);
+}
+
+[dir="rtl"] .entry-input::before {
+  content: "‹ ";
+}
+
+.entry-error {
+  color: var(--danger);
+}
+
+.repl-jumpable {
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.entry-debug {
+  color: var(--muted);
+}
+
+.entry-info {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  border-block-start: 1px dashed var(--border);
+  margin-block-start: 0.35rem;
+  padding-block-start: 0.2rem;
+}
+
+/* The input line sits under the log, separated by a rule. */
+div.repl-input {
+  font-family: var(--font-code);
+  border-block-start: 1px solid var(--border);
+  background: var(--bg);
+  min-block-size: 2.4rem;
+  max-block-size: 40%;
+  overflow: auto;
+}
+
+div.repl-input .cm-editor {
+  font-size: 15px;
+  padding: 0.25rem 0.5rem;
+}
+
+div.repl-input .cm-content {
+  padding: 0.25rem 0;
+}
+
+/* ---- files and documents ------------------------------------------------------------------ */
+
+main.with-files {
+  grid-template-rows: none;
+  grid-template-columns: 14rem minmax(0, 3fr) minmax(0, 2fr);
+}
+
+@media (max-width: 999px) {
+  main.with-files {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  main.with-files .sidebar {
+    grid-row: 1 / span 2;
+  }
+}
+
+.sidebar {
+  background: var(--bg-raised);
+  border-inline-end: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.sidebar > button.link {
+  align-self: flex-start;
+  margin: 0.35rem 0.5rem 0;
+}
+
+.tree {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.tree button {
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0.15rem 0.75rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree button:hover {
+  background: #ffffff10;
+}
+
+.tree button.selected {
+  background: #3a5a8a;
+}
+
+.tree-folder::before {
+  content: "▸ ";
+  color: var(--muted);
+}
+
+.tree-folder[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+[dir="rtl"] .tree-folder::before {
+  content: "◂ ";
+}
+
+[dir="rtl"] .tree-folder[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+.tree-children {
+  padding-inline-start: 0.9rem;
+}
+
+.tree-empty,
+.tree-error {
+  padding: 0.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tree-error {
+  color: var(--danger);
+}
+
+.doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-dirty {
+  color: var(--warning);
+  margin-inline-start: 0.5rem;
+}
+
+.pane-header {
+  min-block-size: 2rem;
+}

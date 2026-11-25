@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the ArabicBASIC window may do: talk to its two child processes, work with files the user chose, and set its menu and title.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-set-title",
+    "allow-open-process",
+    "allow-send-to-process",
+    "allow-close-process",
+    "allow-frontend-ready",
+    "allow-quit",
+    "allow-set-menu",
+    "allow-set-menu-enabled",
+    "allow-pick-folder",
+    "allow-pick-file",
+    "allow-save-file-as",
+    "allow-list-dir",
+    "allow-read-file",
+    "allow-write-file",
+    "allow-ask-save",
+    "allow-selftest-config",
+    "allow-report-selftest"
+  ]
+}

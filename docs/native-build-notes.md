@@ -1,12 +1,26 @@
 # Native executables and installers (GraalVM Native Image)
 
-ArabicBASIC builds a standalone native executable with **GraalVM Native Image** and wraps it in an installer for non-Java users:
+ArabicBASIC builds a standalone native executable with **GraalVM Native Image** and ships it two ways: on its own (the command-line interpreter), and inside the **desktop app** (a Tauri 2 window with the editor and REPL, which runs the same executable as its helper for the language server and the interpreter session).
+
+**Command line only** (the interpreter on the PATH):
 
 | Platform | Artifact | Built from |
 |----------|----------|------------|
 | macOS | `ArabicBASIC-<version>-macos-universal.pkg` (arm64 + x64 merged with `lipo`) | `macos-latest` + `macos-15-intel` |
 | Windows | `ArabicBASIC-<version>-windows-x64-setup.exe` (Inno Setup) | `windows-latest` |
-| Linux | not yet (see below) | |
+
+**Desktop app** (see `desktop/README.md`):
+
+| Platform | Artifact | Notes |
+|----------|----------|-------|
+| macOS | `ArabicBASIC-Desktop-<version>-macos-universal.dmg` | one universal app; the helper inside is the `lipo` merge of both native binaries. Does **not** put `arabicbasic` on the PATH: use the `.pkg` for that |
+| Windows | `ArabicBASIC-Desktop-<version>-windows-x64-setup.exe` (NSIS) | per-user install under `%LOCALAPPDATA%\ArabicBASIC`; Arabic and English installer |
+| Linux x86_64 | `ArabicBASIC-Desktop-<version>-linux-amd64.deb` | installs `/usr/bin/arabicbasic-desktop` (the app) **and** `/usr/bin/arabicbasic` (the CLI), plus a menu entry |
+| Linux arm64 | `ArabicBASIC-Desktop-<version>-linux-arm64.deb` | same, on `ubuntu-24.04-arm` |
+
+The Linux binaries are built on Ubuntu 24.04, so they need glibc 2.39 or newer (Ubuntu 24.04 and later, Debian 13 and later). Building on an older image would widen that, but the web view the app needs (`libwebkit2gtk-4.1`) is not in older releases anyway.
+
+The desktop installers carry the version from `pom.xml` (`desktop/scripts/lib.mjs` reads it; it is passed to Tauri as a config override, so `tauri.conf.json` has no version to keep in step).
 
 **Truffle is not required.** Native Image compiles ordinary Java ahead of time. Truffle is a separate framework for building a high-performance language runtime and is unrelated to producing a native binary (see the Truffle track in `docs/todo.md`).
 
@@ -41,32 +55,53 @@ scripts/package-macos-pkg.sh 0.7.3 target/installer/ArabicBASIC-0.7.3-macos.pkg 
 | `--version` | `arabicbasic-version.properties` (Maven-filtered with the project version, registered in `reachability-metadata.json`) read by `ManifestVersionProvider`. Native binaries have no JAR manifest. |
 | Arabic locale data (`ar-u-nu-arab`, Arabic-Indic digits) | `-H:IncludeLocales=ar,en` in the `native` profile |
 | UTF-8 | `-Dfile.encoding=UTF-8` in the `native` profile |
-| JLine terminal | JLine ships its own native-image metadata (use 4.4.x: 4.1.0's FFM provider hit EOF ~0.1s after the prompt, so the REPL quit by itself); `--enable-native-access=ALL-UNNAMED` silences the FFM restricted-method warning; `-H:+SharedArenaSupport` is required because JLine's FFM signal handler closes a shared `Arena` during `readLine` (without it the REPL crashes with `UnsupportedFeatureError: Support for Arena.ofShared is not active`) |
+| LSP4J / Gson (`session` and `lsp`) | The JSON-RPC layer builds dynamic proxies for the service interfaces and reads and writes message classes through reflection (Gson creates classes with no no-argument constructor through `Unsafe`, which needs `unsafeAllocated`). The LSP4J data model is registered wholesale in `META-INF/native-image/lsp4j/reachability-metadata.json`, **generated** by `scripts/GenerateLsp4jMetadata.java` (CI checks it is current). Our own message classes and the proxies are in `reachability-metadata.json`. A missing entry only fails at run time, so CI drives both subcommands of the real binary with `scripts/protocol-smoke.py`, which sends the full capability set a real editor sends. |
 | ANTLR runtime, ICU4J | needed no extra metadata; ICU4J is only reached from `--unicode-map` |
 
-Verified locally on macOS arm64: `--version`, the `*_Ar.bas` examples, runtime and parse error messages for `--locale ar`, `en` and `en-US`, `--unicode-map`, and the non-TTY REPL all produce output identical to the JAR.
+Verified locally on macOS arm64: `--version`, the `*_Ar.bas` examples, runtime and parse error messages for `--locale ar`, `en` and `en-US`, `--unicode-map` and a script piped on stdin all produce output identical to the JAR.
 
-If a future change adds reflection or resources, run the tracing agent to find what is missing:
+If a future change adds reflection, resources or new protocol message classes of our own, regenerate those entries by running the smoke test under the tracing agent, then merge the result into `reachability-metadata.json` (the agent's `resources` entries are a superset of the hand-written ones). Do not merge the agent's `org.eclipse.lsp4j.*` entries: those come from the generator, because the agent only sees the types a given run happened to send.
 
 ```bash
-java -agentlib:native-image-agent=config-merge-dir=src/main/resources/META-INF/native-image/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar examples/LOOP_Ar.bas
+java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar examples/LOOP_Ar.bas
+python3 scripts/protocol-smoke.py java -agentlib:native-image-agent=config-merge-dir=/tmp/agent -jar target/ArabicBASIC-*-jar-with-dependencies.jar
 ```
+
+After bumping `lsp4j.version`, regenerate the LSP4J entries:
+
+```bash
+java -cp target/ArabicBASIC-*-jar-with-dependencies.jar scripts/GenerateLsp4jMetadata.java
+```
+
+Rebuild the native image and run `python3 scripts/protocol-smoke.py target/arabicbasic` to confirm. Use GraalVM CE 25 as `JAVA_HOME` for both the agent run and the build.
 
 ## Not yet verified (needs a human at a real terminal)
 
-- **Interactive REPL (JLine) in the native binary**, especially RTL input and the cursor behaviour. Test with `target/arabicbasic --repl` in Terminal.app and in Windows Terminal / `cmd.exe`.
 - **Windows console encoding.** Java encodes stdout with the console code page, so Arabic output may appear as `?` unless the console is UTF-8 (`chcp 65001`). The JAR has the same behaviour. CI therefore checks only exit codes and line counts on Windows.
 - **Installers end to end** on real machines (CI installs the Windows setup silently and inspects the macOS `.pkg` payload, but does not click through the GUI).
 
-## The workflow
+## The workflows
+
+`.github/workflows/ci.yml` runs the checks on every push to `main` and every pull request, and the release workflow calls it, so a release is gated by exactly the same checks:
+
+| Job | What it checks |
+|-----|----------------|
+| `java` | `mvn package` (all JUnit tests) and that the generated LSP4J native-image metadata is current |
+| `ui` | type check, UI unit and integration tests (against the real interpreter), the production build, and the Chrome end-to-end tests |
+| `desktop` | `cargo fmt --check`, `cargo clippy -D warnings`, the Rust tests (some start the real interpreter), and the build-script tests |
 
 `.github/workflows/release.yml` runs on a **pushed `v<semver>` tag whose commit is on `main`**, on **a published GitHub Release**, and on **manual dispatch** (`Actions > Release > Run workflow`).
 
-1. `verify`: `mvn test`, and the release tag must equal `v<pom version>` (or a `-prerelease` suffix of it).
-2. `native`: 3-runner matrix with `graalvm/setup-graalvm` (**GraalVM Community Edition**, free of redistribution restrictions), `mvn -Pnative package`, then a smoke test (the native output is compared with the JAR on macOS) and, on macOS, `scripts/repl-smoke.py`, which drives `--repl` on a pseudo-TTY (the only way to reach the JLine code path in CI).
-3. `package-macos`: `lipo` merge, `.pkg`, optional signing and notarization.
-4. `package-windows`: Inno Setup installer, optional Authenticode signing, silent-install check.
-5. `publish`: `sha256sums.txt`, then `gh release upload --clobber` to the release.
+1. `checks`: the whole of `ci.yml`, on the tagged commit.
+2. `verify`: the release tag must equal `v<pom version>` (or a `-prerelease` suffix of it); outputs the version.
+3. `native`: 5-runner matrix (macOS arm64 and x64, Windows x64, Linux x64 and arm64) with `graalvm/setup-graalvm` (**GraalVM Community Edition**, free of redistribution restrictions), `mvn -Pnative package`, then a smoke test (the native output is compared with the JAR on macOS and Linux), a piped-script check, and `scripts/protocol-smoke.py`, which drives `session` and `lsp` on the real binary.
+4. `package-macos`: `lipo` merge, `.pkg`, optional signing and notarization.
+5. `package-windows`: Inno Setup installer, optional Authenticode signing, silent-install check.
+6. `package-desktop`: one job per platform (macOS universal, Windows x64, Linux x64, Linux arm64). Each builds the web page, bundles the native binary as the sidecar, runs `tauri build`, and then **verifies the result**: the `.deb` contents, installing it and running the installed `arabicbasic`; the `.app`'s signature, both architectures, and the `.dmg`; on Windows, a silent install and that the app lands where `DesktopLauncher` looks for it.
+7. `desktop-selftest`: builds the self-test app and runs it inside the real web view of each platform (WKWebView, WebView2, WebKitGTK; Linux under `xvfb`). **Not blocking yet** (see below).
+8. `publish`: `sha256sums.txt`, then `gh release upload --clobber` to the release.
+
+**The desktop self-test is not blocking.** It has only ever run on macOS arm64. WebView2 and WebKitGTK have not been seen to pass it, and a CI runner has no real display. Each of the four jobs reports its result in the job summary and marks its step failed on a failure, but `continue-on-error` lets the release go on. After the first release run, read those summaries, fix what they show, and set `blocking: true` per platform in the matrix as each one passes. Until then, the manual checklist in `desktop/README.md` is the only check of those engines.
 
 Manual runs with an empty `tag` only produce workflow artifacts. To attach to an existing release, give its `tag` and enable `upload`. To build a tagged release, check that tag out by passing it as `tag`.
 
@@ -75,6 +110,9 @@ Typical flow after `./mvnw -Prelease process-resources` and `git push --follow-t
 ## Signing
 
 Both signing paths are optional. Without secrets, the workflow still produces installers, just unsigned.
+
+**The desktop app reuses the same secrets.** On macOS, `package-desktop` hands `APPLE_APP_CERT_P12_BASE64`, `APPLE_CERT_PASSWORD` and `APPLE_APP_SIGN_IDENTITY` to Tauri (as `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY`), which signs the app and the helper inside it with the hardened runtime, and, when `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` exist too, notarizes and staples it. The `.dmg` itself is not signed separately. With no secrets the app is **ad-hoc signed**: Apple Silicon needs some signature to run it, but a downloaded app that is not notarized is quarantined by Gatekeeper, and users must right-click > Open the first time. The Windows desktop installer is **unsigned** (SmartScreen applies, as for the CLI installer); the `signtool` steps below only cover the Inno Setup installer and would need adding to `package-desktop` the same way. The `.deb` is unsigned.
+
 
 ### macOS (Apple Developer account, $99/year)
 
@@ -129,16 +167,9 @@ The workflow already has a `signtool` path that activates when the secrets `WIND
 
 Expect SmartScreen reputation to build slowly even after signing starts.
 
-## Linux (follow-on)
+## Linux
 
-Not built yet because of distro and package-manager diversity. Reasonable first steps, in order of effort:
-
-1. A `ubuntu-latest` native build published as a `.tar.gz` (a runner matrix entry plus an upload).
-2. A `.deb` (and maybe `.rpm`) wrapping the same binary.
-3. A Homebrew tap, which also covers macOS, and optionally winget for Windows.
-4. Flatpak or Snap only if demand justifies the sandboxing work.
-
-Build on the oldest practical glibc (for example `ubuntu-22.04`) so the binary runs on more distros.
+Built, for x86_64 and arm64, as a `.deb` that installs the desktop app and the `arabicbasic` command (see the table at the top). Not done: an `.rpm`, an AppImage, a plain `.tar.gz` of the CLI, a Homebrew tap (which would also cover macOS), winget for Windows, and Flatpak or Snap. Do them if people ask. The CLI-only users on Linux currently have to install the `.deb` (which brings the desktop app and its web-view libraries with it) or build from source.
 
 ## Related reading
 

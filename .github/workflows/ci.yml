@@ -1,0 +1,166 @@
+name: CI
+
+# The checks every change has to pass: the Java interpreter and language server, the web UI, and
+# the desktop shell. Runs on pushes to main and on pull requests, and is called by the release
+# workflow, so a release is gated by exactly these checks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to check out; empty means the ref that triggered the workflow"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # Java: unit tests, the fat JAR the other jobs run against, and the LSP4J native-image metadata,
+  # which is generated from the library and must be current.
+  java:
+    name: Java
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B package
+
+      - name: LSP4J native-image metadata is up to date
+        run: java -cp target/ArabicBASIC-*-jar-with-dependencies.jar scripts/GenerateLsp4jMetadata.java --check
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-jar
+          path: target/ArabicBASIC-*-jar-with-dependencies.jar
+          retention-days: 1
+          if-no-files-found: error
+
+  # The web UI: type check, unit tests, and (against the real interpreter and a real browser) the
+  # integration and end-to-end tests.
+  ui:
+    name: Web UI
+    needs: java
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-jar
+          path: target
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/ui/package-lock.json
+
+      - name: Install
+        working-directory: desktop/ui
+        run: npm ci
+
+      - name: Type check
+        working-directory: desktop/ui
+        run: npm run typecheck
+
+      - name: Unit and integration tests
+        working-directory: desktop/ui
+        run: npm test
+
+      - name: Build
+        working-directory: desktop/ui
+        run: npm run build
+
+      # Chrome is preinstalled on the runner; the tests skip themselves if it is not found.
+      - name: End-to-end tests
+        working-directory: desktop/ui
+        run: npm run e2e
+
+  # The desktop shell: formatting, lints, its Rust tests (some start the real interpreter), and the
+  # tests of the build scripts.
+  desktop:
+    name: Desktop shell
+    needs: java
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-jar
+          path: target
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            desktop/package-lock.json
+            desktop/ui/package-lock.json
+
+      - name: System libraries for the web view
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy rustfmt
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install
+        run: |
+          npm ci --prefix desktop
+          npm ci --prefix desktop/ui
+
+      # The Rust build embeds the built page and needs the sidecar file to exist.
+      - name: Build the page and prepare the sidecar
+        run: |
+          npm run build --prefix desktop/ui
+          node desktop/scripts/prepare-sidecar.mjs --jar
+
+      - name: Format
+        working-directory: desktop/src-tauri
+        run: cargo fmt --check
+
+      - name: Lints
+        working-directory: desktop/src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Rust tests
+        working-directory: desktop/src-tauri
+        run: cargo test
+
+      - name: Build script tests
+        working-directory: desktop
+        run: npm run test:scripts

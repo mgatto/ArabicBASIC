@@ -1,0 +1,33 @@
+[package]
+name = "arabicbasic-desktop"
+version = "0.0.0"
+description = "ArabicBASIC desktop app"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[lib]
+name = "arabicbasic_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# Lets the page report the result of a self-test run inside the real webview, then quit. Never
+# part of a release build; see desktop/README.md.
+selftest = []
+
+[profile.release]
+# the app is a thin relay; size matters more than speed
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

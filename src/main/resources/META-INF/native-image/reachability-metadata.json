@@ -1,5 +1,1766 @@
 {
+  "reflection": [
+    {
+      "type": "com.google.gson.internal.bind.JavaTimeTypeAdapters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.App",
+      "fields": [
+        {
+          "name": "file"
+        },
+        {
+          "name": "messageLocaleTag"
+        },
+        {
+          "name": "showDebug"
+        },
+        {
+          "name": "spec"
+        },
+        {
+          "name": "unicodeMapFile"
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.ArabicBasicLanguageServer"
+    },
+    {
+      "type": "com.lisantra.arabicbasic.ArabicBasicTextDocumentService"
+    },
+    {
+      "type": "com.lisantra.arabicbasic.ManifestVersionProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.ProtocolCommands$Lsp",
+      "fields": [
+        {
+          "name": "parent"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.ProtocolCommands$Session",
+      "fields": [
+        {
+          "name": "parent"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionClient"
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionDebugParams",
+      "methods": [
+        {
+          "name": "text",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionErrorParams",
+      "methods": [
+        {
+          "name": "range",
+          "parameterTypes": []
+        },
+        {
+          "name": "text",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionInputParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionOutputParams",
+      "methods": [
+        {
+          "name": "text",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionRange",
+      "methods": [
+        {
+          "name": "column",
+          "parameterTypes": []
+        },
+        {
+          "name": "endColumn",
+          "parameterTypes": []
+        },
+        {
+          "name": "endLine",
+          "parameterTypes": []
+        },
+        {
+          "name": "line",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionRunParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionRunResult",
+      "methods": [
+        {
+          "name": "status",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionServer"
+    },
+    {
+      "type": "com.lisantra.arabicbasic.SessionService",
+      "methods": [
+        {
+          "name": "exit",
+          "parameterTypes": []
+        },
+        {
+          "name": "input",
+          "parameterTypes": [
+            "com.lisantra.arabicbasic.SessionInputParams"
+          ]
+        },
+        {
+          "name": "reset",
+          "parameterTypes": []
+        },
+        {
+          "name": "run",
+          "parameterTypes": [
+            "com.lisantra.arabicbasic.SessionRunParams"
+          ]
+        },
+        {
+          "name": "stop",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "groovy.lang.Closure"
+    },
+    {
+      "type": "java.lang.Boolean",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Class",
+      "methods": [
+        {
+          "name": "getRecordComponents",
+          "parameterTypes": []
+        },
+        {
+          "name": "isRecord",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Object"
+    },
+    {
+      "type": "java.lang.Record"
+    },
+    {
+      "type": "java.lang.reflect.RecordComponent",
+      "methods": [
+        {
+          "name": "getName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.nio.file.Path"
+    },
+    {
+      "type": "java.nio.file.Paths"
+    },
+    {
+      "type": "java.sql.Connection"
+    },
+    {
+      "type": "java.sql.Date"
+    },
+    {
+      "type": "java.sql.Driver"
+    },
+    {
+      "type": "java.sql.DriverManager"
+    },
+    {
+      "type": "java.sql.Time"
+    },
+    {
+      "type": "java.sql.Timestamp"
+    },
+    {
+      "type": "java.time.Duration"
+    },
+    {
+      "type": "java.time.Instant"
+    },
+    {
+      "type": "java.time.LocalDate"
+    },
+    {
+      "type": "java.time.LocalDateTime"
+    },
+    {
+      "type": "java.time.LocalTime"
+    },
+    {
+      "type": "java.time.MonthDay"
+    },
+    {
+      "type": "java.time.OffsetDateTime"
+    },
+    {
+      "type": "java.time.OffsetTime"
+    },
+    {
+      "type": "java.time.Period"
+    },
+    {
+      "type": "java.time.Year"
+    },
+    {
+      "type": "java.time.YearMonth"
+    },
+    {
+      "type": "java.time.ZoneId"
+    },
+    {
+      "type": "java.time.ZoneOffset"
+    },
+    {
+      "type": "java.time.ZonedDateTime"
+    },
+    {
+      "type": "java.util.ArrayList"
+    },
+    {
+      "type": "java.util.List"
+    },
+    {
+      "type": "org.eclipse.lsp4j.AbstractTextDocumentRegistrationAndWorkDoneProgressOptions",
+      "fields": [
+        {
+          "name": "workDoneProgress"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.AbstractWorkDoneProgressOptions",
+      "fields": [
+        {
+          "name": "workDoneProgress"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CallHierarchyCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CallHierarchyRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ClientCapabilities",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeActionCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeActionKindCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeActionLiteralSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeActionOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeActionResolveSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeLensCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeLensOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CodeLensWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ColorProviderCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ColorProviderOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.Command"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionContext"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItem",
+      "fields": [
+        {
+          "name": "additionalTextEdits"
+        },
+        {
+          "name": "command"
+        },
+        {
+          "name": "commitCharacters"
+        },
+        {
+          "name": "data"
+        },
+        {
+          "name": "deprecated"
+        },
+        {
+          "name": "detail"
+        },
+        {
+          "name": "documentation"
+        },
+        {
+          "name": "filterText"
+        },
+        {
+          "name": "insertText"
+        },
+        {
+          "name": "insertTextFormat"
+        },
+        {
+          "name": "insertTextMode"
+        },
+        {
+          "name": "kind"
+        },
+        {
+          "name": "label"
+        },
+        {
+          "name": "labelDetails"
+        },
+        {
+          "name": "preselect"
+        },
+        {
+          "name": "sortText"
+        },
+        {
+          "name": "tags"
+        },
+        {
+          "name": "textEdit"
+        },
+        {
+          "name": "textEditText"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemDefaults"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemInsertTextModeSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemKind",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemKindCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemLabelDetails"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemResolveSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemTag",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionItemTagSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionList",
+      "fields": [
+        {
+          "name": "isIncomplete"
+        },
+        {
+          "name": "itemDefaults"
+        },
+        {
+          "name": "items"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionListCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionOptions",
+      "fields": [
+        {
+          "name": "allCommitCharacters"
+        },
+        {
+          "name": "completionItem"
+        },
+        {
+          "name": "resolveProvider"
+        },
+        {
+          "name": "triggerCharacters"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.CompletionTriggerKind",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DeclarationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DeclarationRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DefinitionCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DefinitionOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DefinitionParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.Diagnostic",
+      "fields": [
+        {
+          "name": "code"
+        },
+        {
+          "name": "codeDescription"
+        },
+        {
+          "name": "data"
+        },
+        {
+          "name": "message"
+        },
+        {
+          "name": "range"
+        },
+        {
+          "name": "relatedInformation"
+        },
+        {
+          "name": "severity"
+        },
+        {
+          "name": "source"
+        },
+        {
+          "name": "tags"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticCodeDescription"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticRelatedInformation"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticSeverity",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticTag",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DiagnosticsTagSupport"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DidChangeConfigurationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DidChangeTextDocumentParams",
+      "fields": [
+        {
+          "name": "contentChanges"
+        },
+        {
+          "name": "textDocument"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DidChangeWatchedFilesCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DidOpenTextDocumentParams",
+      "fields": [
+        {
+          "name": "textDocument"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentFilter"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentFormattingOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentHighlightCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentHighlightOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentLinkCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentLinkOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentOnTypeFormattingOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentRangeFormattingOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentSymbol",
+      "fields": [
+        {
+          "name": "children"
+        },
+        {
+          "name": "deprecated"
+        },
+        {
+          "name": "detail"
+        },
+        {
+          "name": "kind"
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "range"
+        },
+        {
+          "name": "selectionRange"
+        },
+        {
+          "name": "tags"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentSymbolCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentSymbolOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.DocumentSymbolParams",
+      "fields": [
+        {
+          "name": "textDocument"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.DynamicRegistrationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ExecuteCommandCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ExecuteCommandOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationFilter"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationPattern"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationPatternOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationsServerCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FileOperationsWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FoldingRangeCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FoldingRangeKindSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FoldingRangeProviderOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FoldingRangeSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.FormattingCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.GeneralClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.HoverCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.HoverOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.HoverParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.ImplementationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ImplementationRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InitializeResult",
+      "fields": [
+        {
+          "name": "capabilities"
+        },
+        {
+          "name": "serverInfo"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.InitializedParams",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlayHintCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlayHintRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlayHintResolveSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlayHintWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlineValueCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlineValueRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InlineValueWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InsertReplaceEdit"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InsertReplaceRange"
+    },
+    {
+      "type": "org.eclipse.lsp4j.InsertTextFormat",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.InsertTextMode",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.LinkedEditingRangeCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.LinkedEditingRangeRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.Location",
+      "fields": [
+        {
+          "name": "range"
+        },
+        {
+          "name": "uri"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.MarkdownCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.MarkupContent",
+      "fields": [
+        {
+          "name": "kind"
+        },
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.MonikerCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.MonikerRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookDocumentClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookDocumentFilter"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookDocumentSyncClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookDocumentSyncRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookSelector"
+    },
+    {
+      "type": "org.eclipse.lsp4j.NotebookSelectorCell"
+    },
+    {
+      "type": "org.eclipse.lsp4j.OnTypeFormattingCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ParameterInformationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.Position",
+      "fields": [
+        {
+          "name": "character"
+        },
+        {
+          "name": "line"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.PrepareSupportDefaultBehavior",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.PublishDiagnosticsCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.PublishDiagnosticsParams",
+      "fields": [
+        {
+          "name": "diagnostics"
+        },
+        {
+          "name": "uri"
+        },
+        {
+          "name": "version"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.Range",
+      "fields": [
+        {
+          "name": "end"
+        },
+        {
+          "name": "start"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.RangeFormattingCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ReferenceContext",
+      "fields": [
+        {
+          "name": "includeDeclaration"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.ReferenceOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ReferenceParams",
+      "fields": [
+        {
+          "name": "context"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.ReferencesCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.RegularExpressionsCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.RenameCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.RenameOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.RenameParams",
+      "fields": [
+        {
+          "name": "newName"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SaveOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SelectionRangeCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SelectionRangeRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokens",
+      "fields": [
+        {
+          "name": "data"
+        },
+        {
+          "name": "resultId"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensClientCapabilitiesRequests"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensClientCapabilitiesRequestsFull"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensLegend",
+      "fields": [
+        {
+          "name": "tokenModifiers"
+        },
+        {
+          "name": "tokenTypes"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensParams",
+      "fields": [
+        {
+          "name": "textDocument"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensServerFull"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensWithRegistrationOptions",
+      "fields": [
+        {
+          "name": "full"
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "legend"
+        },
+        {
+          "name": "range"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SemanticTokensWorkspaceCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.ServerCapabilities",
+      "fields": [
+        {
+          "name": "callHierarchyProvider"
+        },
+        {
+          "name": "codeActionProvider"
+        },
+        {
+          "name": "codeLensProvider"
+        },
+        {
+          "name": "colorProvider"
+        },
+        {
+          "name": "completionProvider"
+        },
+        {
+          "name": "declarationProvider"
+        },
+        {
+          "name": "definitionProvider"
+        },
+        {
+          "name": "diagnosticProvider"
+        },
+        {
+          "name": "documentFormattingProvider"
+        },
+        {
+          "name": "documentHighlightProvider"
+        },
+        {
+          "name": "documentLinkProvider"
+        },
+        {
+          "name": "documentOnTypeFormattingProvider"
+        },
+        {
+          "name": "documentRangeFormattingProvider"
+        },
+        {
+          "name": "documentSymbolProvider"
+        },
+        {
+          "name": "executeCommandProvider"
+        },
+        {
+          "name": "experimental"
+        },
+        {
+          "name": "foldingRangeProvider"
+        },
+        {
+          "name": "hoverProvider"
+        },
+        {
+          "name": "implementationProvider"
+        },
+        {
+          "name": "inlayHintProvider"
+        },
+        {
+          "name": "inlineValueProvider"
+        },
+        {
+          "name": "linkedEditingRangeProvider"
+        },
+        {
+          "name": "monikerProvider"
+        },
+        {
+          "name": "notebookDocumentSync"
+        },
+        {
+          "name": "positionEncoding"
+        },
+        {
+          "name": "referencesProvider"
+        },
+        {
+          "name": "renameProvider"
+        },
+        {
+          "name": "selectionRangeProvider"
+        },
+        {
+          "name": "semanticTokensProvider"
+        },
+        {
+          "name": "signatureHelpProvider"
+        },
+        {
+          "name": "textDocumentSync"
+        },
+        {
+          "name": "typeDefinitionProvider"
+        },
+        {
+          "name": "typeHierarchyProvider"
+        },
+        {
+          "name": "workspace"
+        },
+        {
+          "name": "workspaceSymbolProvider"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.ServerInfo",
+      "fields": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "version"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.ShowDocumentCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SignatureHelpCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SignatureHelpOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SignatureInformationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.StaleRequestCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SymbolCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SymbolKind",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SymbolKindCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SymbolTag",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.SymbolTagSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.SynchronizationCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentContentChangeEvent",
+      "fields": [
+        {
+          "name": "text"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentIdentifier",
+      "fields": [
+        {
+          "name": "uri"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentItem",
+      "fields": [
+        {
+          "name": "languageId"
+        },
+        {
+          "name": "text"
+        },
+        {
+          "name": "uri"
+        },
+        {
+          "name": "version"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentPositionAndWorkDoneProgressAndPartialResultParams"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentPositionAndWorkDoneProgressParams"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentPositionParams",
+      "fields": [
+        {
+          "name": "position"
+        },
+        {
+          "name": "textDocument"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentRegistrationOptions",
+      "fields": [
+        {
+          "name": "documentSelector"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentSyncKind"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextDocumentSyncOptions",
+      "fields": [
+        {
+          "name": "change"
+        },
+        {
+          "name": "openClose"
+        },
+        {
+          "name": "save"
+        },
+        {
+          "name": "willSave"
+        },
+        {
+          "name": "willSaveWaitUntil"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TextEdit",
+      "fields": [
+        {
+          "name": "newText"
+        },
+        {
+          "name": "range"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.TypeDefinitionCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TypeDefinitionRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TypeHierarchyCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.TypeHierarchyRegistrationOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WindowClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WindowShowMessageRequestActionItemCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WindowShowMessageRequestCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkDoneProgressAndPartialResultParams"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceClientCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceEditCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceEditChangeAnnotationSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceFoldersOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceServerCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceSymbolOptions"
+    },
+    {
+      "type": "org.eclipse.lsp4j.WorkspaceSymbolResolveSupportCapabilities"
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.CodeActionResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.CompletionItemDefaultsEditRangeTypeAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.CompletionItemTextEditTypeAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.DocumentDiagnosticReportTypeAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.DocumentSymbolResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.HoverTypeAdapter$Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.InitializeParamsTypeAdapter$Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.InlineValueResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.LocationLinkListAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.PrepareRenameResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.SemanticTokensFullDeltaResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.VersionedTextDocumentIdentifierTypeAdapter$Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.adapters.WorkspaceSymbolResponseAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.jsonrpc.json.adapters.JsonElementTypeAdapter$Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.jsonrpc.messages.ResponseError",
+      "fields": [
+        {
+          "name": "code"
+        },
+        {
+          "name": "data"
+        },
+        {
+          "name": "message"
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.LanguageClient"
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.LanguageClientAware"
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.LanguageServer",
+      "methods": [
+        {
+          "name": "exit",
+          "parameterTypes": []
+        },
+        {
+          "name": "getNotebookDocumentService",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTextDocumentService",
+          "parameterTypes": []
+        },
+        {
+          "name": "getWorkspaceService",
+          "parameterTypes": []
+        },
+        {
+          "name": "initialize",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.InitializeParams"
+          ]
+        },
+        {
+          "name": "initialized",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.InitializedParams"
+          ]
+        },
+        {
+          "name": "shutdown",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.NotebookDocumentService"
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.TextDocumentService",
+      "methods": [
+        {
+          "name": "completion",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.CompletionParams"
+          ]
+        },
+        {
+          "name": "definition",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.DefinitionParams"
+          ]
+        },
+        {
+          "name": "didChange",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.DidChangeTextDocumentParams"
+          ]
+        },
+        {
+          "name": "didOpen",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.DidOpenTextDocumentParams"
+          ]
+        },
+        {
+          "name": "documentSymbol",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.DocumentSymbolParams"
+          ]
+        },
+        {
+          "name": "hover",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.HoverParams"
+          ]
+        },
+        {
+          "name": "references",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.ReferenceParams"
+          ]
+        },
+        {
+          "name": "rename",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.RenameParams"
+          ]
+        },
+        {
+          "name": "semanticTokensFull",
+          "parameterTypes": [
+            "org.eclipse.lsp4j.SemanticTokensParams"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.eclipse.lsp4j.services.WorkspaceService"
+    },
+    {
+      "type": "picocli.CommandLine$AutoHelpMixin",
+      "fields": [
+        {
+          "name": "helpRequested"
+        },
+        {
+          "name": "versionRequested"
+        }
+      ]
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en_US"
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.lisantra.arabicbasic.SessionClient",
+          "org.eclipse.lsp4j.jsonrpc.Endpoint"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.eclipse.lsp4j.services.LanguageClient",
+          "org.eclipse.lsp4j.jsonrpc.Endpoint"
+        ]
+      }
+    }
+  ],
   "resources": [
-    {"glob": "arabicbasic-version.properties"}
+    {
+      "glob": "arabicbasic-version.properties"
+    },
+    {
+      "glob": "InterpreterMessages.properties"
+    },
+    {
+      "glob": "InterpreterMessages_ar.properties"
+    },
+    {
+      "glob": "META-INF/services/java.time.zone.ZoneRulesProvider"
+    },
+    {
+      "glob": "META-INF/services/java.util.spi.ResourceBundleControlProvider"
+    },
+    {
+      "glob": "Messages.properties"
+    },
+    {
+      "glob": "Messages_en.properties"
+    },
+    {
+      "glob": "Messages_en_US.properties"
+    },
+    {
+      "module": "java.logging",
+      "glob": "sun/util/logging/resources/logging_en.properties"
+    },
+    {
+      "module": "java.logging",
+      "glob": "sun/util/logging/resources/logging_en_US.properties"
+    },
+    {
+      "bundle": "InterpreterMessages"
+    },
+    {
+      "bundle": "Messages"
+    },
+    {
+      "bundle": "sun.util.logging.resources.logging"
+    },
+    {
+      "glob": "InterpreterMessages_en.properties"
+    }
   ]
 }
