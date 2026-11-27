@@ -7,12 +7,15 @@ export const MENU = {
   newFile: "file-new",
   openFile: "file-open",
   openFolder: "file-open-folder",
+  openExample: "file-open-example",
   save: "file-save",
   saveAs: "file-save-as",
   run: "run-run",
   stop: "run-stop",
   reset: "run-reset",
   language: "view-language",
+  docs: "help-docs",
+  samplesFolder: "help-samples-folder",
 } as const;
 
 export interface MenuOptions {
@@ -21,6 +24,8 @@ export interface MenuOptions {
   language: Language;
   /** What the menu offers when there are files (a browser tab has none). */
   files: boolean;
+  /** The guide and the samples that were installed next to the app: a Help menu to reach them. */
+  share: boolean;
 }
 
 /** The native menu, in the current language. */
@@ -50,6 +55,7 @@ export function buildMenu(options: MenuOptions): MenuModel {
         { kind: "item", id: MENU.newFile, label: t("menu.file.new"), accelerator: `${modifier}+N` },
         { kind: "item", id: MENU.openFile, label: t("menu.file.openFile"), accelerator: `${modifier}+O` },
         { kind: "item", id: MENU.openFolder, label: t("menu.file.openFolder"), accelerator: `${modifier}+Shift+O` },
+        { kind: "item", id: MENU.openExample, label: t("menu.file.openExample") },
         { kind: "separator" },
         { kind: "item", id: MENU.save, label: t("menu.file.save"), accelerator: `${modifier}+S` },
         { kind: "item", id: MENU.saveAs, label: t("menu.file.saveAs"), accelerator: `${modifier}+Shift+S` },
@@ -96,6 +102,16 @@ export function buildMenu(options: MenuOptions): MenuModel {
       ...(options.mac ? ([{ kind: "predefined", item: "closeWindow", label: t("menu.window.close") }] as const) : []),
     ],
   });
+
+  if (options.share) {
+    menus.push({
+      label: t("menu.help"),
+      items: [
+        { kind: "item", id: MENU.docs, label: t("menu.help.docs") },
+        { kind: "item", id: MENU.samplesFolder, label: t("menu.help.samplesFolder") },
+      ],
+    });
+  }
 
   return { menus };
 }

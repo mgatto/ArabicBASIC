@@ -12,6 +12,8 @@ pub const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
 struct Grants {
     folders: Vec<PathBuf>,
     files: Vec<PathBuf>,
+    /// Folders that may be read but never written: the samples installed with the app.
+    read_only_folders: Vec<PathBuf>,
 }
 
 /// The folders and files the user has granted, shared by all commands.
@@ -52,6 +54,18 @@ impl Scope {
         Some(real)
     }
 
+    /// A folder the app itself offers (the installed samples): it may be read and listed, never
+    /// written. It does not replace the folder the user picked, and a new one replaces only the
+    /// previous one of its kind.
+    pub fn grant_read_only_folder(&self, folder: &Path) -> Option<PathBuf> {
+        let real = folder.canonicalize().ok()?;
+        if !real.is_dir() {
+            return None;
+        }
+        self.grants.lock().unwrap().read_only_folders = vec![real.clone()];
+        Some(real)
+    }
+
     /// The user picked or saved a file.
     pub fn grant_file(&self, file: &Path) -> Option<PathBuf> {
         let real = resolve(file)?;
@@ -62,8 +76,18 @@ impl Scope {
         Some(real)
     }
 
-    /// The real path to use for `path`, if it is a granted file or inside a granted folder.
+    /// The real path to use for reading `path`, if it is a granted file or inside a granted folder.
     pub fn check(&self, path: &Path) -> Option<PathBuf> {
+        let real = resolve(path)?;
+        let grants = self.grants.lock().unwrap();
+        let allowed = grants.files.contains(&real)
+            || grants.folders.iter().any(|folder| real.starts_with(folder))
+            || grants.read_only_folders.iter().any(|folder| real.starts_with(folder));
+        allowed.then_some(real)
+    }
+
+    /// The real path to use for writing `path`: like `check`, but a read-only folder does not count.
+    pub fn check_writable(&self, path: &Path) -> Option<PathBuf> {
         let real = resolve(path)?;
         let grants = self.grants.lock().unwrap();
         let allowed = grants.files.contains(&real) || grants.folders.iter().any(|folder| real.starts_with(folder));
@@ -214,5 +238,52 @@ mod tests {
         fs::write(dir.0.join("a.bas"), "x").unwrap();
 
         assert!(Scope::new().grant_folder(&dir.0.join("a.bas")).is_none());
+    }
+
+    #[test]
+    fn a_read_only_folder_can_be_read_and_listed_but_not_written() {
+        let dir = Temp::new("readonly");
+        fs::write(dir.0.join("a.bas"), "x").unwrap();
+        let scope = Scope::new();
+        scope.grant_read_only_folder(&dir.0).unwrap();
+
+        assert!(scope.check(&dir.0.join("a.bas")).is_some());
+        assert!(scope.check(&dir.0).is_some());
+        assert!(scope.check_writable(&dir.0.join("a.bas")).is_none());
+        assert!(scope.check_writable(&dir.0.join("new.bas")).is_none());
+    }
+
+    #[test]
+    fn a_read_only_folder_does_not_replace_the_users_folder() {
+        let mine = Temp::new("mine");
+        let samples = Temp::new("samples");
+        fs::write(mine.0.join("a.bas"), "x").unwrap();
+        fs::write(samples.0.join("b.bas"), "x").unwrap();
+        let scope = Scope::new();
+        scope.grant_folder(&mine.0).unwrap();
+        scope.grant_read_only_folder(&samples.0).unwrap();
+
+        assert!(scope.check_writable(&mine.0.join("a.bas")).is_some());
+        assert!(scope.check(&samples.0.join("b.bas")).is_some());
+    }
+
+    #[test]
+    fn a_file_the_user_saves_in_a_read_only_folder_is_writable() {
+        // the user chose that exact path in a save dialog, so it is theirs
+        let dir = Temp::new("savedin");
+        let scope = Scope::new();
+        scope.grant_read_only_folder(&dir.0).unwrap();
+        scope.grant_file(&dir.0.join("mine.bas")).unwrap();
+
+        assert!(scope.check_writable(&dir.0.join("mine.bas")).is_some());
+        assert!(scope.check_writable(&dir.0.join("other.bas")).is_none());
+    }
+
+    #[test]
+    fn a_file_cannot_be_granted_read_only_as_a_folder() {
+        let dir = Temp::new("rofile");
+        fs::write(dir.0.join("a.bas"), "x").unwrap();
+
+        assert!(Scope::new().grant_read_only_folder(&dir.0.join("a.bas")).is_none());
     }
 }

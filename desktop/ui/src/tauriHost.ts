@@ -3,7 +3,7 @@ import { Channel as TauriChannel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Adapter, Channel, OpenOptions } from "./adapter";
-import type { FileHost, Host, WindowHost } from "./host";
+import type { FileHost, Host, ShareHost, WindowHost } from "./host";
 
 /** What the Rust side sends for a process (see process.rs). */
 type ProcessEvent = { event: "message"; data: string } | { event: "closed"; data: string | null };
@@ -104,4 +104,9 @@ const windowHost: WindowHost = {
   quit: () => invoke("quit"),
 };
 
-export const tauriHost: Host = { adapter, files, window: windowHost };
+const share: ShareHost = {
+  openDocumentation: () => invoke("open_docs"),
+  openSamplesFolder: () => invoke("open_samples_folder"),
+};
+
+export const tauriHost: Host = { adapter, files, window: windowHost, share };

@@ -1,0 +1,17 @@
+/* ArabicBASIC code: each line takes the direction of its first strong letter, as in the app's
+   editor. Arabic lines start at the right, Latin lines at the left, and the characters stay in
+   their logical order so the text can be copied and run. */
+pre > code {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+/* A keyword or a short snippet inside a sentence. */
+:not(pre) > code {
+  unicode-bidi: isolate;
+}
+
+/* Arabic words set in running text. */
+.ar {
+  font-size: 1.1em;
+}

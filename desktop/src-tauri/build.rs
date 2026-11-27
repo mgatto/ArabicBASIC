@@ -15,6 +15,8 @@ fn main() {
         "list_dir",
         "read_file",
         "write_file",
+        "open_samples_folder",
+        "open_docs",
         "ask_save",
         "selftest_config",
         "report_selftest",

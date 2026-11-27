@@ -10,6 +10,8 @@ import { rangeToOffsets } from "./positions";
 import { ReplInput, type InputMode } from "./replInput";
 import { type Entry, ReplLog } from "./replLog";
 import { ReplView } from "./replView";
+import { SamplePicker } from "./samplePicker";
+import { describe, samples } from "./samples";
 import { Session, type SessionState } from "./session";
 import { loadDraft, loadWorkspace, saveDraft, saveLanguage, saveWorkspace } from "./storage";
 import { documentUri } from "./uri";
@@ -64,7 +66,7 @@ export interface AppHandles {
 
 /** Builds the window and connects it to the interpreter, the language server and the files. */
 export async function startApp(root: HTMLElement, host: Host, language: Language): Promise<AppHandles> {
-  const { adapter, files, window: shell } = host;
+  const { adapter, files, window: shell, share } = host;
   setLanguage(language);
   applyToDocument(language, document.documentElement);
   document.title = t("app.title");
@@ -85,9 +87,10 @@ export async function startApp(root: HTMLElement, host: Host, language: Language
   lspRetry.classList.add("link");
   const spacer = element("span", "spacer");
   const other = LANGUAGES.find((candidate) => candidate !== language) as Language;
+  const examplesButton = button(t("toolbar.examples"), t("toolbar.examples.title"), () => void openExample());
   const languageButton = button(t("toolbar.language"), t("toolbar.language.title"), () => void switchLanguage());
   languageButton.lang = other;
-  toolbar.append(title, runButton, stopButton, resetButton, status, lspStatus, lspRetry, spacer, languageButton);
+  toolbar.append(title, runButton, stopButton, resetButton, examplesButton, status, lspStatus, lspRetry, spacer, languageButton);
 
   const main = element("main");
   main.classList.toggle("with-files", files !== null);
@@ -140,6 +143,16 @@ export async function startApp(root: HTMLElement, host: Host, language: Language
   main.append(editorPane, replPane);
   root.replaceChildren(toolbar, main);
 
+  const picker = new SamplePicker(
+    root,
+    { title: t("examples.title"), close: t("examples.close") },
+    () =>
+      samples().map((sample) => {
+        const { title, detail } = describe(sample);
+        return { id: sample.file, label: title, detail };
+      }),
+  );
+
   // ---- model --------------------------------------------------------------------------------
   const log = new ReplLog();
   const session = new Session(adapter, { locale: language });
@@ -164,6 +177,8 @@ export async function startApp(root: HTMLElement, host: Host, language: Language
       revealRange(editor.view, from, to);
     },
   });
+
+  log.addInfo(t("welcome.hint", RUN_KEY));
 
   const input = new ReplInput({
     parent: inputHost,
@@ -408,6 +423,43 @@ export async function startApp(root: HTMLElement, host: Host, language: Language
     await documents?.openFolder();
   }
 
+  /** Lets the user pick a sample and opens it as a new document (or in the editor, in a browser tab). */
+  async function openExample(): Promise<void> {
+    const file = await picker.choose();
+    const sample = samples().find((candidate) => candidate.file === file);
+    if (!sample) {
+      return;
+    }
+    if (documents) {
+      await documents.openExample(sample.file, sample.text);
+    } else {
+      editor.load(sample.text, documentUri(null));
+    }
+  }
+
+  async function openDocumentation(): Promise<void> {
+    try {
+      if (!(await share?.openDocumentation())) {
+        log.addInfo(t("help.docsMissing"));
+      }
+    } catch (error) {
+      log.addInfo(t("help.failed", String(error)));
+    }
+  }
+
+  async function openSamplesFolder(): Promise<void> {
+    try {
+      const folder = await share?.openSamplesFolder();
+      if (folder) {
+        documents?.showReadOnlyFolder(folder);
+      } else {
+        log.addInfo(t("help.samplesMissing"));
+      }
+    } catch (error) {
+      log.addInfo(t("help.failed", String(error)));
+    }
+  }
+
   async function switchLanguage(): Promise<void> {
     // a named file's changes would be lost with the page; an untitled draft is kept in storage
     if (documents && documents.path !== null && !(await documents.confirmDiscard())) {
@@ -425,15 +477,18 @@ export async function startApp(root: HTMLElement, host: Host, language: Language
       [MENU.newFile]: () => docs.newDocument(),
       [MENU.openFile]: () => docs.openFileDialog(),
       [MENU.openFolder]: () => docs.openFolder(),
+      [MENU.openExample]: () => openExample(),
       [MENU.save]: () => docs.save(),
       [MENU.saveAs]: () => docs.saveAs(),
       [MENU.run]: () => runProgram(),
       [MENU.stop]: () => stopProgram(),
       [MENU.reset]: () => resetSession(),
       [MENU.language]: () => switchLanguage(),
+      [MENU.docs]: () => openDocumentation(),
+      [MENU.samplesFolder]: () => openSamplesFolder(),
     };
     shell.onMenu((id) => void actions[id]?.());
-    await shell.setMenu(buildMenu({ mac: IS_MAC, language, files: true })).catch((error: unknown) => {
+    await shell.setMenu(buildMenu({ mac: IS_MAC, language, files: true, share: share !== null })).catch((error: unknown) => {
       log.addInfo(String(error));
     });
     showSessionState(session.state); // the menu was just built: set what is enabled

@@ -1,8 +1,11 @@
 ; Inno Setup script for the ArabicBASIC Windows installer.
 ;
 ; Compile (from the repository root):
-;   iscc /DAppVersion=0.7.3 /DSourceExe=target\arabicbasic.exe packaging\windows\arabicbasic.iss
+;   iscc /DAppVersion=0.7.3 /DSourceExe=target\arabicbasic.exe /DShareDir=stage\share packaging\windows\arabicbasic.iss
 ; Output: target\installer\ArabicBASIC-<version>-windows-x64-setup.exe
+;
+; ShareDir is the folder made by scripts/stage-docs.mjs (examples\ and docs\); it is installed next
+; to the program, where `arabicbasic examples` and `arabicbasic docs` look for it.
 ;
 ; Installs arabicbasic.exe and (optionally, on by default) adds its folder to PATH so
 ; `arabicbasic` works in cmd / PowerShell. Per-user by default (no admin prompt); the setup
@@ -13,6 +16,9 @@
 #endif
 #ifndef SourceExe
   #define SourceExe "..\..\target\arabicbasic.exe"
+#endif
+#ifndef ShareDir
+  #define ShareDir "..\..\stage\share"
 #endif
 
 [Setup]
@@ -39,6 +45,8 @@ UninstallDisplayName=ArabicBASIC
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arabicbasic.exe"; Flags: ignoreversion
+Source: "{#ShareDir}\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ShareDir}\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Tasks]
 Name: "addtopath"; Description: "Add ArabicBASIC to the PATH (so you can run ""arabicbasic"" from any terminal)"; GroupDescription: "Command line:"

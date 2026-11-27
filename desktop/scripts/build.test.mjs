@@ -5,7 +5,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { plan } from "./build.mjs";
+import { plan, shareConfig } from "./build.mjs";
 import { appVersion, defaultBundles, pomVersion, sidecarName } from "./lib.mjs";
 import { prepareSidecar } from "./prepare-sidecar.mjs";
 
@@ -169,5 +169,34 @@ describe("sidecar", () => {
     assert.match(archs, /x86_64/);
     execFileSync("codesign", ["--verify", out]); // signed, so Apple Silicon will run it
     assert.equal(execFileSync(out, { encoding: "utf8" }).trim(), "hi");
+  });
+});
+
+describe("what ships next to the program", () => {
+  it("is bundled as resources on macOS and Windows, so the app finds it beside itself", () => {
+    const config = shareConfig({ share: "/stage/share", platform: "darwin", target: "universal-apple-darwin" });
+
+    assert.deepEqual(config, {
+      bundle: { resources: { "/stage/share/examples": "examples", "/stage/share/docs": "docs" } },
+    });
+    assert.deepEqual(shareConfig({ share: "/s", platform: "win32", target: "x86_64-pc-windows-msvc" }).bundle.resources, {
+      "/s/examples": "examples",
+      "/s/docs": "docs",
+    });
+  });
+
+  it("goes to /usr/share/arabicbasic in a Debian package, where the command line looks too", () => {
+    const config = shareConfig({ share: "/stage/share", platform: "darwin", target: "aarch64-unknown-linux-gnu" });
+
+    assert.deepEqual(config.bundle.linux.deb.files, {
+      "/usr/share/arabicbasic/examples": "/stage/share/examples",
+      "/usr/share/arabicbasic/docs": "/stage/share/docs",
+    });
+    assert.equal(config.bundle.resources, undefined);
+  });
+
+  it("follows the host when no target is named", () => {
+    assert.ok(shareConfig({ share: "/s", platform: "linux" }).bundle.linux);
+    assert.ok(shareConfig({ share: "/s", platform: "darwin" }).bundle.resources);
   });
 });

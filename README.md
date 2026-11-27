@@ -48,6 +48,8 @@ arabicbasic path/to/script.bas
 cat path/to/script.bas | arabicbasic   # a piped script runs as one program
 ```
 
+The installers also put the sample programs (`examples/`) and the user guide (`docs/`) next to the program.
+
 Run `arabicbasic` with no program, in a terminal, to open the desktop app. If the app is not installed, or there is no display (an SSH session, say), it prints the usage instead.
 
 `arabicbasic session` and `arabicbasic lsp` speak JSON-RPC over standard input and output. They are what the desktop app runs behind the scenes, and what an editor would connect to for diagnostics and completion; they are not for typing into. There is no interactive terminal REPL: terminals lay text out left to right, which breaks right-to-left input, so the interactive session lives in the desktop app. [`docs/future/rtl-repl-options.md`](docs/future/rtl-repl-options.md) has the reasoning and the design.
@@ -70,24 +72,13 @@ Helpful links:
 
 ## Language and samples
 
-For a full walkthrough of syntax and features, see **[docs/tutorial-en.md](docs/tutorial-en.md)**.
+The **[user guide](docs/user/src/introduction.md)** teaches the language and describes every keyword, with sample programs, a tour of the desktop app, the error messages and a list of what does not work yet. It is installed with the program (`arabicbasic docs --open`, or **Help → Documentation** in the app) and published at <https://mgatto.github.io/ArabicBASIC/docs/>.
 
-The grammar is split between `src/main/antlr4/ArabicBASIC.g4` (parser rules) and `src/main/antlr4/ArabicBASICLexer.g4` (lexer/token rules). Together they define the current syntax—for example assignments with **صار**, conditionals with **اذا** / **ثم** / **ختام اذا**, **اطبع** for output, **ادخل** for input, **مصفوفة(...)** for array construction, **مكدس()** + `ادفع`/`اسحب`/`انظر`/`فارغ؟` for stacks, and Arabic **IDENTIFIER** tokens.
+The grammar is split between `src/main/antlr4/ArabicBASIC.g4` (parser rules) and `src/main/antlr4/ArabicBASICLexer.g4` (lexer/token rules). Together they define the syntax; the guide's [grammar page](docs/user/src/language/grammar.md) is the readable summary.
 
 Boolean and predicate wording conventions are documented in [`docs/boolean-style-guide.md`](docs/boolean-style-guide.md) (for example, canonical `صحيح` / `خطأ` literals and `...؟` predicate naming).
 
-Accepted orthographic aliases are intentionally limited. The parser accepts common variants such as `إذا`/`اذا`, `أو`/`او`/`ام`, `دالة`/`دالّة`, `مصفوفه`/`مصفوفة`, imperative variants like `أدخل`/`ادخل`, `إطبع`/`اطبع`, `أنظر`/`انظر`, plus equal adjectival/predicate pairs `التالي`/`التالية` and `فارغ؟`/`فارغة؟` (Arabic `؟` only).
-
-**Working examples** that match the current parser live under **`examples/`** (see [`examples/README.md`](examples/README.md)), alongside older numbered demos:
-
-| Scripts (Arabic syntax) | Rough purpose |
-| ------------------------- | ---------------- |
-| `examples/CONDITIONAL_Ar.bas` | Simple `اذا` / `ختام اذا` |
-| `examples/INPUT_Ar.bas` | `ادخل`, loop, array |
-| `examples/LOOP_Ar.bas` | Loop-style sample |
-| `examples/STACK_Ar.bas` | Native stack builtins: `مكدس`, `ادفع`, `اسحب`, `انظر`, `فارغ؟` |
-
-Many **`test_*.bas`** files in **`examples/`** still use **legacy Latin** keywords (`LET`, `IF`, `PRINT`, …). They do **not** match the current Arabic grammar; use them only with a build that still exposes that syntax, or after updating them to the Arabic forms.
+**Sample programs** live under **`examples/`** (see [`examples/README.md`](examples/README.md)) and are installed next to the program. Open them from the desktop app's **File → Open example** menu, list them with `arabicbasic examples`, or copy them into a folder with `arabicbasic examples my-programs`. The old Latin-keyword demos are in `admin/archive/`.
 
 ---
 
@@ -119,7 +110,7 @@ With debug:
 java -jar target/ArabicBASIC-*-jar-with-dependencies.jar --debug examples/INPUT_Ar.bas
 ```
 
-The Java tests (interpreter, language server, session protocol, and smoke tests of the Arabic scripts under `examples/`) run with:
+The Java tests (interpreter, language server, session protocol, and the Arabic programs under `examples/`, each checked against its expected output) run with:
 
 ```bash
 mvn test

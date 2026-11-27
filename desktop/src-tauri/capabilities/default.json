@@ -19,6 +19,8 @@
     "allow-list-dir",
     "allow-read-file",
     "allow-write-file",
+    "allow-open-samples-folder",
+    "allow-open-docs",
     "allow-ask-save",
     "allow-selftest-config",
     "allow-report-selftest"

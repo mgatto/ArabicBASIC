@@ -7,6 +7,7 @@ mod framing;
 mod menu;
 mod process;
 mod scope;
+mod share;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -52,6 +53,8 @@ pub fn run() {
             commands::list_dir,
             commands::read_file,
             commands::write_file,
+            commands::open_samples_folder,
+            commands::open_docs,
             commands::ask_save,
             commands::selftest_config,
             commands::report_selftest,

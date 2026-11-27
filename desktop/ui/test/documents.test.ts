@@ -339,4 +339,94 @@ describe("DocumentController", () => {
     expect(await docs.restoreFolder({ path: "/elsewhere", name: "e" })).toBe(false);
     expect(docs.folder).toEqual({ path: "/w", name: "w" });
   });
+
+  describe("an example", () => {
+    it("opens as an untitled document that keeps the sample's name and is not counted as changed", async () => {
+      const { docs, shown } = setup();
+
+      expect(await docs.openExample("HELLO_Ar.bas", "اطبع ١")).toBe(true);
+
+      expect(shown.at(-1)).toEqual({ text: "اطبع ١", path: null, name: "HELLO_Ar.bas" });
+      expect(docs.path).toBeNull();
+      expect(docs.name).toBe("HELLO_Ar.bas");
+      expect(docs.dirty).toBe(false);
+    });
+
+    it("asks before throwing away changes, and stays put on Cancel", async () => {
+      const { docs, files, type, shown } = setup("a");
+      type("ab");
+      files.choice = "cancel";
+
+      expect(await docs.openExample("HELLO_Ar.bas", "x")).toBe(false);
+
+      expect(shown).toEqual([]);
+      expect(docs.dirty).toBe(true);
+    });
+
+    it("asks where to put the copy when it is saved", async () => {
+      const { docs, files, type } = setup();
+      await docs.openExample("HELLO_Ar.bas", "x");
+      type("xy");
+      files.saveAsTo = { path: "/mine/HELLO_Ar.bas", name: "HELLO_Ar.bas" };
+
+      expect(await docs.save()).toBe(true);
+
+      expect(files.saveAsCalls).toEqual([{ suggestedName: "HELLO_Ar.bas", startIn: undefined }]);
+      expect(files.files.get("/mine/HELLO_Ar.bas")).toBe("xy");
+    });
+  });
+
+  describe("a read-only folder", () => {
+    const samples = { path: "/share/examples", name: "examples" };
+
+    async function openSample(setupResult: ReturnType<typeof setup>) {
+      setupResult.files.files.set("/share/examples/a.bas", "اطبع ١");
+      setupResult.docs.showReadOnlyFolder(samples);
+      await setupResult.docs.openPath("/share/examples/a.bas", "a.bas");
+    }
+
+    it("shows the folder", () => {
+      const result = setup();
+      result.docs.showReadOnlyFolder(samples);
+
+      expect(result.docs.folder).toEqual(samples);
+    });
+
+    it("never writes a file in it, and asks where to save a copy instead", async () => {
+      const result = setup();
+      await openSample(result);
+      result.type("changed");
+      result.files.saveAsTo = { path: "/mine/a.bas", name: "a.bas" };
+
+      expect(result.docs.readOnly).toBe(true);
+      expect(await result.docs.save()).toBe(true);
+
+      expect(result.files.files.get("/share/examples/a.bas")).toBe("اطبع ١");
+      expect(result.files.files.get("/mine/a.bas")).toBe("changed");
+      expect(result.docs.readOnly).toBe(false);
+    });
+
+    it("does not treat a folder whose name merely starts the same as read-only", async () => {
+      const result = setup();
+      result.docs.showReadOnlyFolder(samples);
+      result.files.files.set("/share/examples-mine/a.bas", "x");
+      await result.docs.openPath("/share/examples-mine/a.bas", "a.bas");
+
+      expect(result.docs.readOnly).toBe(false);
+    });
+
+    it("lets files be saved in place again once the user picks a folder of their own", async () => {
+      const result = setup();
+      result.docs.showReadOnlyFolder(samples);
+      result.files.folder = { path: "/share/examples", name: "examples" };
+      await result.docs.openFolder();
+      result.files.files.set("/share/examples/a.bas", "x");
+      await result.docs.openPath("/share/examples/a.bas", "a.bas");
+      result.type("y");
+
+      expect(await result.docs.save()).toBe(true);
+
+      expect(result.files.files.get("/share/examples/a.bas")).toBe("y");
+    });
+  });
 });

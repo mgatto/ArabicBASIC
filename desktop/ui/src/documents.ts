@@ -27,6 +27,8 @@ export class DocumentController {
   private filePath: string | null = null;
   private fileName: string;
   private folderInfo: Located | null = null;
+  /** The folder is one the app offers (the installed samples): its files cannot be saved in place. */
+  private folderReadOnly = false;
   private savedText: string;
   private lastDirty = false;
 
@@ -50,6 +52,15 @@ export class DocumentController {
 
   get folder(): Located | null {
     return this.folderInfo;
+  }
+
+  /** The open file lives in a folder that cannot be written, so saving it must ask for a new place. */
+  get readOnly(): boolean {
+    const folder = this.folderInfo;
+    if (!this.folderReadOnly || folder === null || this.filePath === null) {
+      return false;
+    }
+    return this.filePath.startsWith(folder.path) && /[\\/]/.test(this.filePath.charAt(folder.path.length));
   }
 
   get dirty(): boolean {
@@ -99,6 +110,7 @@ export class DocumentController {
       const folder = await this.files.pickFolder();
       if (folder) {
         this.folderInfo = folder;
+        this.folderReadOnly = false;
         this.changed.emit();
       }
       return folder;
@@ -106,6 +118,29 @@ export class DocumentController {
       this.dialogs.failed("folder", String(error));
       return null;
     }
+  }
+
+  /** Shows a folder the app offers, such as the installed samples, which cannot be written. */
+  showReadOnlyFolder(folder: Located): void {
+    this.folderInfo = folder;
+    this.folderReadOnly = true;
+    this.changed.emit();
+  }
+
+  /**
+   * Opens a sample program as a new document with no place yet: it keeps the sample's name, is not
+   * counted as changed, and saving it asks where to put the copy.
+   */
+  async openExample(name: string, text: string): Promise<boolean> {
+    if (!(await this.confirmDiscard())) {
+      return false;
+    }
+    this.filePath = null;
+    this.fileName = name;
+    this.savedText = text;
+    this.hooks.show(text, null, name);
+    this.update();
+    return true;
   }
 
   /** Shows the folder again after a reload, if the shell still lets us. */
@@ -116,6 +151,7 @@ export class DocumentController {
       return false;
     }
     this.folderInfo = folder;
+    this.folderReadOnly = false;
     this.changed.emit();
     return true;
   }
@@ -168,7 +204,7 @@ export class DocumentController {
 
   /** Saves where the file lives, or asks where if it has no place yet. */
   async save(): Promise<boolean> {
-    if (this.filePath === null) {
+    if (this.filePath === null || this.readOnly) {
       return this.saveAs();
     }
     const text = this.hooks.getText();

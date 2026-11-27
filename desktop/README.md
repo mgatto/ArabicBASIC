@@ -14,6 +14,7 @@ src-tauri/
   src/process.rs    starting, feeding and ending the child processes
   src/scope.rs      what the page may read and write: only what the user picked
   src/commands.rs   the commands the page can call
+  src/share.rs      finds the samples and the user guide the installer put next to the app
   src/menu.rs       builds the native menu from a description the page sends
   src/lib.rs        the app: window events, quitting, state
   capabilities/     what the window is allowed to do (every command is listed in build.rs too)
@@ -35,7 +36,7 @@ Needs Node 22+, Rust (stable, 1.85+) and the interpreter built in the repository
 |------|---------|
 | Install | `npm ci` and, in `ui/`, `npm ci` |
 | Run with hot reload | `npm run dev` (uses a launcher for the fat JAR as the sidecar, so run `mvn -DskipTests package` first; no GraalVM needed) |
-| Release build (`.app` + `.dmg` on macOS, NSIS setup on Windows, `.deb` on Linux) | `npm run build` (needs the **native** binary: `mvn -Pnative -DskipTests package` with GraalVM CE 25; the version comes from `pom.xml`) |
+| Release build (`.app` + `.dmg` on macOS, NSIS setup on Windows, `.deb` on Linux) | `npm run build` (needs the **native** binary: `mvn -Pnative -DskipTests package` with GraalVM CE 25, and the staged samples and guide: `node scripts/stage-docs.mjs` at the repository root, which needs `mdbook` and a commit; the version comes from `pom.xml`) |
 | Universal macOS app from two native binaries | `node scripts/build.mjs --universal <arm64 binary> <x64 binary>` (what CI does) |
 | Another target | `node scripts/build.mjs --target <triple> --from <native binary>` |
 | Put the installer in `../dist/` | `node scripts/collect.mjs --label <platform>` |
@@ -64,6 +65,15 @@ split on spaces) for development.
   close and exit on their own.
 - **Closing the window** asks the page first (it knows about unsaved changes). Until the page says
   it can handle that, the window closes at once, so a page that fails to load cannot trap the user.
+- **Samples and the guide.** The sample programs are compiled into the page (`ui/src/samples.ts`,
+  from `examples/`), so **File → Open example** and the toolbar's Examples need no file access. The
+  installers also carry `examples/` and the built guide `docs/` (`scripts/stage-docs.mjs`, from the
+  committed files only): in the app's resources on macOS and Windows, in `/usr/share/arabicbasic` for
+  the `.deb` (`build.mjs` adds them to the Tauri config). **Help → Documentation** opens the guide in
+  the browser; **Help → Open samples folder** grants the installed folder **read-only**, so the
+  editor can open its files but never save into the installation (`scope.rs`; Save asks for a new
+  place). Both Help items appear only when the app was given a shell to ask. `ARABICBASIC_SHARE`
+  points a development build at a staged folder.
 - **Starting the app from a terminal.** `arabicbasic` with no program, on a terminal, opens the app
   (`open -a ArabicBASIC` on macOS, the installed `.exe` on Windows, `arabicbasic-desktop` on Linux
   when there is a display). The app starts its helpers always with a subcommand, never bare.

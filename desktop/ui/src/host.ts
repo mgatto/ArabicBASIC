@@ -34,6 +34,17 @@ export interface FileHost {
   askSave(message: string, labels: { save: string; discard: string; cancel: string }): Promise<SaveChoice>;
 }
 
+/** What the installer put next to the app: the user guide and the sample programs. */
+export interface ShareHost {
+  /** Opens the user guide in the web browser; false when this copy of the app has no guide. */
+  openDocumentation(): Promise<boolean>;
+  /**
+   * Opens the installed samples as a folder the page may read but not change; null when this copy of
+   * the app has none.
+   */
+  openSamplesFolder(): Promise<Located | null>;
+}
+
 export type MenuItem =
   | { kind: "item"; id: string; label: string; accelerator?: string; enabled?: boolean }
   | { kind: "separator" }
@@ -75,4 +86,6 @@ export interface Host {
   files: FileHost | null;
   /** Null in a browser tab. */
   window: WindowHost | null;
+  /** Null in a browser tab. */
+  share: ShareHost | null;
 }

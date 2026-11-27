@@ -182,9 +182,47 @@ jobs:
           path: target/${{ matrix.exe }}
           if-no-files-found: error
 
+  # The sample programs and the user guide that every installer carries. Built from what is
+  # committed at the release's commit, so nothing from the rest of docs/ can end up in an installer.
+  share:
+    name: Samples and user guide
+    needs: [verify]
+    runs-on: ubuntu-latest
+    env:
+      MDBOOK_VERSION: v0.5.4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Install mdBook
+        run: |
+          curl -sSL "https://github.com/rust-lang/mdBook/releases/download/${MDBOOK_VERSION}/mdbook-${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Stage
+        run: node scripts/stage-docs.mjs --out stage/share
+
+      - name: The guide and the samples are there
+        run: |
+          test -f stage/share/docs/index.html
+          test -f stage/share/examples/HELLO_Ar.bas
+          # nothing outside the user guide, and no research notes
+          ! find stage/share -iname '*grant*' -o -iname '*thesis*' -o -iname '*.pdf' | grep .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: share
+          path: stage/share
+          if-no-files-found: error
+
   package-macos:
     name: macOS universal .pkg
-    needs: [verify, native]
+    needs: [verify, native, share]
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.verify.outputs.version }}
@@ -200,6 +238,11 @@ jobs:
         with:
           pattern: native-macos-*
           path: native
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: share
+          path: stage/share
 
       # Only when the Apple Developer ID certificates are configured.
       - name: Import signing certificates
@@ -230,6 +273,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          SHARE_DIR: stage/share
         run: |
           scripts/package-macos-pkg.sh "$VERSION" \
             "dist/ArabicBASIC-$VERSION-macos-universal.pkg" \
@@ -246,6 +290,11 @@ jobs:
           grep -q arm64 archs.txt && grep -q x86_64 archs.txt
           test -L expanded/Payload/usr/local/bin/arabicbasic
           "$exe" --version | grep -q "$VERSION"
+          # the samples and the guide sit next to the executable, where the program looks
+          test -f expanded/Payload/usr/local/lib/arabicbasic/docs/index.html
+          test -f expanded/Payload/usr/local/lib/arabicbasic/examples/HELLO_Ar.bas
+          "$exe" examples | grep -q HELLO_Ar.bas
+          "$exe" docs | grep -q index.html
 
       - uses: actions/upload-artifact@v7
         with:
@@ -255,7 +304,7 @@ jobs:
 
   package-windows:
     name: Windows setup .exe
-    needs: [verify, native]
+    needs: [verify, native, share]
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.verify.outputs.version }}
@@ -270,6 +319,11 @@ jobs:
         with:
           name: native-windows-x64
           path: native
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: share
+          path: stage/share
 
       # Optional Authenticode signing with a .pfx certificate. Replace this step
       # (and the one after the installer build) if you adopt SignPath or Azure
@@ -303,7 +357,7 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          & $env:ISCC "/DAppVersion=$env:VERSION" "/DSourceExe=$PWD\native\arabicbasic.exe" packaging\windows\arabicbasic.iss
+          & $env:ISCC "/DAppVersion=$env:VERSION" "/DSourceExe=$PWD\native\arabicbasic.exe" "/DShareDir=$PWD\stage\share" packaging\windows\arabicbasic.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "target\installer\ArabicBASIC-$env:VERSION-windows-x64-setup.exe" dist\
@@ -326,6 +380,12 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
           & "$dir\arabicbasic.exe" --version
           if ($LASTEXITCODE -ne 0) { throw "installed exe failed" }
+          # the samples and the guide sit next to the program, where it looks
+          if (-not (Test-Path "$dir\docs\index.html")) { throw "the user guide was not installed" }
+          if (-not (Test-Path "$dir\examples\HELLO_Ar.bas")) { throw "the samples were not installed" }
+          & "$dir\arabicbasic.exe" examples | Select-String "HELLO_Ar.bas" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "arabicbasic examples did not find the samples" }
+          & "$dir\arabicbasic.exe" docs | Select-String "index.html" | Out-Null
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if ($userPath -notlike "*$dir*") { throw "install dir missing from user PATH" }
 
@@ -339,7 +399,7 @@ jobs:
   # its helper. One job per platform; macOS builds a single universal app from both native binaries.
   package-desktop:
     name: Desktop app (${{ matrix.name }})
-    needs: [verify, native]
+    needs: [verify, native, share]
     strategy:
       fail-fast: false
       matrix:
@@ -389,6 +449,13 @@ jobs:
         run: |
           npm ci --prefix desktop
           npm ci --prefix desktop/ui
+
+      # the samples and the user guide go in every installer (desktop/scripts/build.mjs refuses to
+      # build without them)
+      - uses: actions/download-artifact@v8
+        with:
+          name: share
+          path: stage/share
 
       - uses: actions/download-artifact@v8
         if: runner.os == 'macOS'
@@ -480,6 +547,8 @@ jobs:
           grep -E ' \./usr/bin/arabicbasic$' contents.txt
           grep -E ' \./usr/bin/arabicbasic-desktop$' contents.txt
           grep -E '\.desktop$' contents.txt
+          grep -E ' \./usr/share/arabicbasic/docs/index\.html$' contents.txt
+          grep -E ' \./usr/share/arabicbasic/examples/HELLO_Ar\.bas$' contents.txt
           dpkg-deb --field "$deb" Version | grep -F "$VERSION"
           sudo apt-get install -y "./$deb"
           arabicbasic --version | grep -F "$VERSION"
@@ -489,6 +558,8 @@ jobs:
             echo "the app links against libraries the package does not bring"
             exit 1
           fi
+          arabicbasic examples | grep -F HELLO_Ar.bas
+          arabicbasic docs | grep -F index.html
           python3 scripts/protocol-smoke.py arabicbasic
 
       - name: Verify the app (macOS)
@@ -502,6 +573,11 @@ jobs:
             grep -q arm64 archs.txt && grep -q x86_64 archs.txt
           done
           "$app/Contents/MacOS/arabicbasic" --version | grep -F "$VERSION"
+          # the samples and the guide are in the app's resources, where the program looks
+          test -f "$app/Contents/Resources/docs/index.html"
+          test -f "$app/Contents/Resources/examples/HELLO_Ar.bas"
+          "$app/Contents/MacOS/arabicbasic" examples | grep -F HELLO_Ar.bas
+          "$app/Contents/MacOS/arabicbasic" docs | grep -F index.html
           if [ "${NOTARIZED:-}" = "true" ]; then
             xcrun stapler validate "$app"
             spctl --assess --type execute --verbose=2 "$app"
@@ -530,6 +606,9 @@ jobs:
           $version = & "$dir\arabicbasic.exe" --version
           if ($LASTEXITCODE -ne 0) { throw "the installed interpreter failed" }
           if (($version -join "`n") -notmatch [regex]::Escape($env:VERSION)) { throw "unexpected version: $version" }
+          # the samples and the guide are next to the app, where the program looks
+          if (-not (Test-Path "$dir\docs\index.html")) { Get-ChildItem $dir -Recurse | ForEach-Object { $_.FullName }; throw "the user guide was not installed" }
+          if (-not (Test-Path "$dir\examples\HELLO_Ar.bas")) { throw "the samples were not installed" }
           Start-Process -FilePath "$dir\uninstall.exe" -ArgumentList "/S" -Wait
 
       - uses: actions/upload-artifact@v7

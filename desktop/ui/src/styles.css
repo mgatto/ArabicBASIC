@@ -502,3 +502,69 @@ main.with-files {
 .pane-header {
   min-block-size: 2rem;
 }
+
+/* ---- the sample list (a modal <dialog>) -------------------------------------------------------- */
+
+/* the page behind a modal dialog must not scroll with it; where overscroll-behavior is not enforced
+   the dialog still holds its own scroll, and the page is inert anyway */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* the heading and Close stay in view and only the list scrolls; `display` is set for the open state
+   only, so a closed dialog stays hidden */
+dialog.picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.picker {
+  inline-size: min(34rem, calc(100vw - 2rem));
+  max-block-size: min(32rem, calc(100vh - 2rem));
+  overflow: hidden;
+  padding: 1rem 1.25rem;
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.picker h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.picker-list {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  align-content: start;
+  min-block-size: 0;
+  overflow: auto;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+button.picker-item {
+  display: grid;
+  gap: 0.1rem;
+  inline-size: 100%;
+  padding: 0.45rem 0.6rem;
+  text-align: start;
+}
+
+.picker-label {
+  font-weight: 600;
+}
+
+.picker-detail {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

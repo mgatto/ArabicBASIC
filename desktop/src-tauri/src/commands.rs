@@ -4,6 +4,7 @@
 use crate::menu::{self, MenuItems, MenuModel};
 use crate::process::{Kind, Launcher, ProcessEvent, ProcessManager};
 use crate::scope::{Scope, MAX_FILE_BYTES};
+use crate::share;
 use crate::AppState;
 use serde::Serialize;
 use std::fs;
@@ -227,8 +228,29 @@ pub fn read_file(path: String, scope: State<'_, Scope>) -> Result<String, String
 
 #[tauri::command]
 pub fn write_file(path: String, content: String, scope: State<'_, Scope>) -> Result<(), String> {
-    let real = scope.check(Path::new(&path)).ok_or("that file was not opened")?;
+    let real = scope
+        .check_writable(Path::new(&path))
+        .ok_or("that file was not opened, or it is read-only")?;
     fs::write(real, content).map_err(|e| e.to_string())
+}
+
+/// Opens the sample programs installed with the app as a folder the page may read but not change.
+/// `None` when this copy of the app has no samples next to it.
+#[tauri::command]
+pub fn open_samples_folder(scope: State<'_, Scope>) -> Option<Located> {
+    let folder = share::examples(&share::locate_here()?);
+    scope.grant_read_only_folder(&folder).map(|real| located(&real))
+}
+
+/// Opens the user guide installed with the app in the web browser. `false` when this copy of the
+/// app has no guide next to it.
+#[tauri::command]
+pub fn open_docs() -> Result<bool, String> {
+    let Some(index) = share::locate_here().and_then(|folder| share::documentation(&folder)) else {
+        return Ok(false);
+    };
+    share::open_in_default_program(&index).map_err(|e| e.to_string())?;
+    Ok(true)
 }
 
 /// "Save changes?": `save`, `discard` or `cancel`.

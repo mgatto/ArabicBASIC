@@ -1,0 +1,15 @@
+[book]
+title = "ArabicBASIC User Guide"
+authors = ["The ArabicBASIC project"]
+description = "Learn ArabicBASIC: a BASIC-style language written in Arabic."
+language = "en"
+src = "src"
+
+[output.html]
+additional-css = ["theme/arabicbasic.css"]
+git-repository-url = "https://github.com/mgatto/ArabicBASIC"
+site-url = "/ArabicBASIC/docs/"
+
+[output.html.search]
+enable = true
+limit-results = 30

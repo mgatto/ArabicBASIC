@@ -414,4 +414,37 @@ describe("the web UI", { skip: undefined }, () => {
     assert.match(await page.locator(".editor-host .cm-content").innerText(), /اطبع ن/);
     await context.close();
   });
+
+  it("offers the sample programs, opens one in the editor and runs it", async (t) => {
+    if (skipReason) return t.skip(skipReason);
+    const { page, context } = await open("en");
+
+    assert.match(await logText(page), /Press Run/);
+
+    await page.locator(".toolbar button", { hasText: "Examples" }).click();
+    await page.waitForSelector("dialog.picker[open]");
+    await page.screenshot({ path: resolve(shots, "examples.png") });
+    await page.locator("dialog.picker .picker-item", { hasText: "Arithmetic" }).click();
+    await page.waitForSelector("dialog.picker:not([open])", { state: "attached" });
+
+    // the dialog's close event comes a moment after it is hidden
+    await page.waitForFunction(() => document.querySelector(".editor-host .cm-content").innerText.includes("MOD"));
+    await page.locator(".toolbar button.primary").click();
+    await page.waitForFunction(() => document.querySelector(".repl-log").innerText.includes("Finished"));
+    assert.ok((await logText(page)).includes("٢٢"), "the sum of 17 and 5 is not in the output");
+    await context.close();
+  });
+
+  it("closes the sample list with Escape and leaves the editor alone", async (t) => {
+    if (skipReason) return t.skip(skipReason);
+    const { page, context } = await open("ar", "صار ن = ٦\n");
+
+    await page.locator(".toolbar button", { hasText: "أمثلة" }).click();
+    await page.waitForSelector("dialog.picker[open]");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("dialog.picker:not([open])", { state: "attached" });
+
+    assert.match(await page.locator(".editor-host .cm-content").innerText(), /صار ن/);
+    await context.close();
+  });
 });

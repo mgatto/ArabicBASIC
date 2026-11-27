@@ -161,8 +161,12 @@ describe.skipIf(!COMMAND)("ending a session that does not answer", () => {
       const session = new Session(relay.adapter, { locale: "en" });
       const lost: Array<string | undefined> = [];
       session.lost.on((reason) => lost.push(reason));
+      // only the endless program is killed: the run after it starts a new interpreter, which can take
+      // longer than this to warm up, and killing that one too made this test fail on a slow machine
+      let killed = false;
       session.stateChange.on((state) => {
-        if (state === "running") {
+        if (state === "running" && !killed) {
+          killed = true;
           setTimeout(() => session.kill(), 150);
         }
       });

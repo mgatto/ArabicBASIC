@@ -19,7 +19,12 @@ import java.util.concurrent.Callable;
     mixinStandardHelpOptions = true,
     versionProvider = ManifestVersionProvider.class,
     resourceBundle = "Messages",
-    subcommands = {ProtocolCommands.Session.class, ProtocolCommands.Lsp.class})
+    subcommands = {
+      ProtocolCommands.Session.class,
+      ProtocolCommands.Lsp.class,
+      ShareCommands.Examples.class,
+      ShareCommands.Docs.class
+    })
 public class App implements Callable<Integer> {
   @CommandLine.Parameters(index = "0", arity = "0..1", descriptionKey = "fileParam")
   private File file;

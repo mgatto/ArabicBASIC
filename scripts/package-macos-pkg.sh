@@ -7,6 +7,10 @@
 # they are merged into a single universal binary with lipo. The package installs:
 #   /usr/local/lib/arabicbasic/arabicbasic        the executable
 #   /usr/local/bin/arabicbasic                    symlink, so `arabicbasic` works in Terminal
+#   /usr/local/lib/arabicbasic/examples, docs     the sample programs and the user guide, when
+#                                                 SHARE_DIR names the folder made by
+#                                                 scripts/stage-docs.mjs (the program finds them
+#                                                 beside its real path; see ShareDirectory.java)
 #
 # Signing is optional and controlled by environment variables (CI sets them from secrets):
 #   APPLE_APP_SIGN_IDENTITY        "Developer ID Application: Name (TEAMID)"  (binary)
@@ -57,6 +61,12 @@ else
     codesign --force --sign - "$exe"
 fi
 codesign --verify --verbose=2 "$exe"
+
+if [ -n "${SHARE_DIR:-}" ]; then
+    [ -f "$SHARE_DIR/docs/index.html" ] || { echo "$0: no staged user guide in $SHARE_DIR" >&2; exit 1; }
+    [ -d "$SHARE_DIR/examples" ] || { echo "$0: no staged examples in $SHARE_DIR" >&2; exit 1; }
+    cp -R "$SHARE_DIR/examples" "$SHARE_DIR/docs" "$root/usr/local/lib/arabicbasic/"
+fi
 
 # Relative symlink so the layout survives a non-default install root.
 ln -s ../lib/arabicbasic/arabicbasic "$root/usr/local/bin/arabicbasic"

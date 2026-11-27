@@ -6,7 +6,7 @@
 
 Create a small, editorial GitHub Pages site that explains **why ArabicBASIC exists** and **what its originator hopes it can become**. It should introduce the project as a working interpreter and as an inquiry into programming-language design, language, and access.
 
-This is not a second README or a documentation portal. The site has one project destination: the repository's [`README.md`](https://github.com/mgatto/ArabicBASIC/blob/main/README.md). The essay itself supplies the context; readers who want project details continue to the README.
+This is not a second README. The essay supplies the context, and the page has two project destinations: the user guide published under `/docs/` (built from `docs/user`, see below) and the repository's [`README.md`](https://github.com/mgatto/ArabicBASIC/blob/main/README.md) for project details.
 
 ## Editorial position
 
@@ -96,7 +96,7 @@ Return to first person and introduce the future directions above as questions an
 
 ### 7. One destination
 
-End with one clear call to action to **read the repository README**. Do not link to releases, documentation pages, examples, papers, social accounts, or external project destinations. The README is the only outbound project link.
+End with a call to action to **read the user guide** (the `/docs/` section of this site) and to **read the repository README**. Do not link to releases, examples, papers, social accounts, or other external project destinations. The guide and the README are the only project links.
 
 ## Visual direction
 
@@ -147,7 +147,7 @@ site/
   assets/        # only if the finished design needs local imagery or fonts
 ```
 
-Use plain static HTML and CSS unless implementation reveals a real need for a build step. Do not publish the whole `docs/` directory as the site: it contains project documentation and research artifacts, while Pages should serve only the editorial page.
+Use plain static HTML and CSS for the page itself. Do not publish the whole `docs/` directory: it contains research artifacts. Pages serves the editorial page and, under `/docs/`, the user guide built by mdBook from the **committed** files of `docs/user` (`scripts/stage-docs.mjs`). Nothing else from `docs/` is published.
 
 ### Deployment workflow
 
@@ -157,7 +157,7 @@ The workflow should:
 
 1. Deploy on pushes to the default branch (`main`) and support manual `workflow_dispatch` runs.
 2. Check out the repository and configure GitHub Pages.
-3. Upload only `site/` as the Pages artifact.
+3. Install mdBook, stage the committed user guide, copy `site/` and the built guide into one folder, and upload only that folder as the Pages artifact.
 4. Deploy the artifact to the `github-pages` environment.
 5. Use least-privilege permissions: `contents: read`, `pages: write`, and `id-token: write` where required by the deployment action.
 6. Restrict deployment to the default branch through the environment/repository configuration. Pull requests may run validation, but must not publish the site.
@@ -172,8 +172,8 @@ Use relative asset paths so the site works under the `/ArabicBASIC/` project pat
 
 ### Verification checklist
 
-- [ ] Confirm the published page contains only the intended editorial site, not repository `docs/` contents.
-- [ ] Confirm every outbound project link points to the repository `README.md`; there are no release, docs, demo, or social links.
+- [ ] Confirm the published site contains only the editorial page and the user guide under `/docs/`, not other repository `docs/` contents.
+- [ ] Confirm the outbound project links are the user guide and the repository `README.md`; there are no release, demo, or social links.
 - [ ] Check the project-page path and all relative assets at the published `/ArabicBASIC/` URL.
 - [ ] Review the page at narrow mobile and desktop widths.
 - [ ] Check keyboard access, visible focus, heading structure, and color contrast.
@@ -186,7 +186,7 @@ Use relative asset paths so the site works under the `/ArabicBASIC/` project pat
 Use these as internal grounding when drafting and implementing the site:
 
 - [`README.md`](../README.md) — current project description, design principles, Arabic phrase, interpreter and desktop experience.
-- [`docs/tutorial-en.md`](tutorial-en.md) — current Arabic syntax and examples.
+- [`docs/user`](user/src/introduction.md) — the user guide: current Arabic syntax, keyword reference and examples.
 - [`docs/future/rtl-repl-options.md`](future/rtl-repl-options.md) — rationale and current status of the RTL-friendly editor and desktop session.
 - [`docs/thesis/thesis-style-proposal-plan.md`](thesis/thesis-style-proposal-plan.md) — thesis framing around interpreter engineering, corpus-informed keyword design, and sociolinguistic constraints.
 - [`docs/Multilingual Programming with ArabicBASIC.pdf`](Multilingual%20Programming%20with%20ArabicBASIC.pdf) — earlier presentation of the multilingual-language-platform aspiration; treat its implementation plans as historical, not as current status.
@@ -197,7 +197,7 @@ The iCloud Obsidian ArabicBASIC note is only a short task stub and does not esta
 
 ## Documentation references for implementation
 
-The GitHub Pages documentation reviewed for this plan recommends either a branch source for simple sites or a custom Actions workflow when selecting a specific build/publish artifact. Because this site must publish only `site/` and not the repository's `docs/` folder, use the custom Actions workflow approach.
+The GitHub Pages documentation reviewed for this plan recommends either a branch source for simple sites or a custom Actions workflow when selecting a specific build/publish artifact. Because this site must publish only `site/` and the staged user guide, not the repository's `docs/` folder, use the custom Actions workflow approach.
 
 - [GitHub Pages: configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - [GitHub Pages: using custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
