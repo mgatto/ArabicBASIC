@@ -54,3 +54,8 @@ numbers with Eastern Arabic–Indic digits.
 Some behaviour is not what you might expect from other BASICs, and a few things are unfinished. They
 are not hidden: each keyword's page has a **Limitations** note, and
 [Known limitations](limitations.md) collects them in one place.
+
+## About the project
+
+The [ArabicBASIC home page](https://mgatto.github.io/ArabicBASIC/) describes why the language
+exists, and has the draft paper and slides from its PLATEAU 2023 presentation.
