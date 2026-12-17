@@ -1,3 +1,24 @@
+## [v0.9.0](https://github.com/mgatto/ArabicBASIC/compare/v0.8.1...v0.9.0) (2026-12-17)
+
+### Breaking Changes
+
+* remove JLine REPL ([3e5a1ba8faf4783](https://github.com/mgatto/ArabicBASIC/commit/3e5a1ba8faf4783f04df58d1d135b672af23684f))
+
+### Features
+
+* docs, in English ([5b8fda0e0dbd9e9](https://github.com/mgatto/ArabicBASIC/commit/5b8fda0e0dbd9e9ba4c594db7daea3c5b734264e))
+* create small landing site for ArabicBASIC ([16f9b1fb7d6c0a9](https://github.com/mgatto/ArabicBASIC/commit/16f9b1fb7d6c0a97abd042a361df39bd8c2e6cab))
+* milestone 5 - CI and packaging ([43c66b976a96e06](https://github.com/mgatto/ArabicBASIC/commit/43c66b976a96e0641999681c535d629acab500b8))
+* milestone 4 - Tauri 2 shell ([415811a9fe8a4a5](https://github.com/mgatto/ArabicBASIC/commit/415811a9fe8a4a51704d55bd800141503be4c650))
+* milestone 3 - web UI ([4234cfd28e2b7f7](https://github.com/mgatto/ArabicBASIC/commit/4234cfd28e2b7f77c15a05db464fffc2184aea84))
+* milestone 2 in building the web-based REPL ([6024b3a6b72d7fa](https://github.com/mgatto/ArabicBASIC/commit/6024b3a6b72d7fab9f1830cc8faaed43b65210df))
+* milestone 1 in building web-based REPL ([c41a0b174458291](https://github.com/mgatto/ArabicBASIC/commit/c41a0b174458291ab07d94961769bbadf58b151a))
+
+### Bug Fixes
+
+* allow manually setting a release version ([ca9b14c6b6d8ba7](https://github.com/mgatto/ArabicBASIC/commit/ca9b14c6b6d8ba700d5014cdd6ceaf8e3cf4779a))
+* warning about running deprecated Node20 ([63773dc89f17a58](https://github.com/mgatto/ArabicBASIC/commit/63773dc89f17a580fa5e8080d89271aa953b246f))
+
 ## [v0.8.1](https://github.com/mgatto/ArabicBASIC/compare/v0.8.0...v0.8.1) (2026-11-12)
 
 ### Bug Fixes
