@@ -22,6 +22,14 @@ git show --stat HEAD       # review the release commit and tag
 git push --follow-tags     # starts the release workflow
 ```
 
+To force a specific version instead of the one derived from commits:
+
+```bash
+./mvnw -Prelease -Drelease.version=0.9.0 process-resources
+```
+
+The forced value must be semver (`X.Y.Z` or `X.Y.Z-prerelease`) and its tag must not already exist. It still requires a clean tree and baseline tag, and goes through the same changelog commit and tag steps.
+
 If there are no `feat`/`fix`/breaking commits since the baseline tag, the command fails and changes nothing. The baseline is the latest stable `v<major>.<minor>.<patch>` tag; pre-release tags are ignored.
 
 A pushed tag whose commit is not on `main`, or whose name does not match `v<pom version>` (optionally with a `-<prerelease>` suffix), fails the workflow's `verify` job. For fixing a bad local release before pushing, see the Releasing section in [`../AGENTS.md`](../AGENTS.md).

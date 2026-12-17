@@ -245,6 +245,8 @@
             Release: bump version from conventional commits, prepend CHANGELOG.md,
             commit "chore(release): X.Y.Z" and tag vX.Y.Z (local only; nothing is pushed).
             Usage: ./mvnw -Prelease process-resources
+                   ./mvnw -Prelease -Drelease.version=0.9.0 process-resources
+            The second form forces the version instead of deriving it from commits.
             Steps are spread across lifecycle phases so they run in order:
               validate           release.sh check     (clean tree + baseline tag)
               initialize         semantic-version     (bump pom.xml)
@@ -255,6 +257,10 @@
         -->
         <profile>
             <id>release</id>
+            <properties>
+                <!-- Optional override: -Drelease.version=X.Y.Z forces the version. -->
+                <release.version></release.version>
+            </properties>
             <build>
                 <plugins>
                     <plugin>
@@ -325,6 +331,9 @@
                         <version>${exec-maven-plugin.version}</version>
                         <configuration>
                             <executable>${project.basedir}/scripts/release.sh</executable>
+                            <environmentVariables>
+                                <RELEASE_VERSION>${release.version}</RELEASE_VERSION>
+                            </environmentVariables>
                         </configuration>
                         <executions>
                             <execution>
