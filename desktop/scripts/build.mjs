@@ -4,7 +4,6 @@
 //
 //   --target <triple>      build for this target; the sidecar must be for the same one
 //   --from <file>          the native binary to bundle (default: target/arabicbasic)
-//   --universal <a> <b>    macOS: merge two native binaries and build `universal-apple-darwin`
 //   --bundles <list>       what to make, comma separated (default: only what we ship on this OS)
 //   --share <folder>       the staged examples/ and docs/ to ship (default: stage/share, made by
 //                          scripts/stage-docs.mjs at the repository root)
@@ -31,22 +30,16 @@ export function plan(args, platform = process.platform) {
   const prepare = [];
   const tauri = ["build"];
   const from = option(own, "--from");
-  const universal = own.includes("--universal");
-  let target = option(own, "--target");
+  const target = option(own, "--target");
 
-  if (universal) {
-    prepare.push("--universal", option(own, "--universal"), own[own.indexOf("--universal") + 2]);
-    target = "universal-apple-darwin";
-  } else {
-    if (selftest) {
-      prepare.push("--auto");
-    }
-    if (from) {
-      prepare.push("--from", from);
-    }
-    if (target) {
-      prepare.push("--target", target);
-    }
+  if (selftest) {
+    prepare.push("--auto");
+  }
+  if (from) {
+    prepare.push("--from", from);
+  }
+  if (target) {
+    prepare.push("--target", target);
   }
   if (target) {
     tauri.push("--target", target);

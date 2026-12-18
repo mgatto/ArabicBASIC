@@ -1,6 +1,5 @@
 // Run with `node --test scripts/` (npm run test:scripts).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -64,11 +63,11 @@ describe("what gets built", () => {
     assert.deepEqual(tauri, ["build", "--target", "aarch64-unknown-linux-gnu", "--bundles", "deb"]);
   });
 
-  it("builds a universal macOS app from two binaries", () => {
-    const { prepare, tauri } = plan(["--universal", "/a/arm", "/a/x64"], "darwin");
+  it("builds the macOS app for Apple Silicon", () => {
+    const { prepare, tauri } = plan(["--target", "aarch64-apple-darwin", "--from", "/a/arabicbasic"], "darwin");
 
-    assert.deepEqual(prepare, ["--universal", "/a/arm", "/a/x64"]);
-    assert.deepEqual(tauri, ["build", "--target", "universal-apple-darwin", "--bundles", "app", "dmg"]);
+    assert.deepEqual(prepare, ["--from", "/a/arabicbasic", "--target", "aarch64-apple-darwin"]);
+    assert.deepEqual(tauri, ["build", "--target", "aarch64-apple-darwin", "--bundles", "app", "dmg"]);
   });
 
   it("lets the bundles be chosen, and passes extra arguments on", () => {
@@ -98,7 +97,6 @@ describe("sidecar", () => {
   it("is named for its target", () => {
     assert.equal(sidecarName("aarch64-apple-darwin"), "arabicbasic-aarch64-apple-darwin");
     assert.equal(sidecarName("x86_64-pc-windows-msvc"), "arabicbasic-x86_64-pc-windows-msvc.exe");
-    assert.equal(sidecarName("universal-apple-darwin"), "arabicbasic-universal-apple-darwin");
   });
 
   it("copies a native binary under the target's name, executable", () => {
@@ -142,39 +140,11 @@ describe("sidecar", () => {
 
     assert.throws(() => prepareSidecar(["--jar", "--target", "x86_64-pc-windows-msvc", "--out", dir]), /native binary on Windows/);
   });
-
-  it("refuses --universal without both binaries", () => {
-    assert.throws(() => prepareSidecar(["--universal", "/only/one", "--out", scratch()]), /needs the arm64 binary and the x64 binary|no binary/);
-  });
-
-  it("merges two macOS binaries into one that runs", { skip: process.platform !== "darwin" }, () => {
-    const dir = scratch();
-    // two tiny real executables, one per architecture
-    const source = join(dir, "hello.c");
-    writeFileSync(source, "#include <stdio.h>\nint main(void){puts(\"hi\");return 0;}\n");
-    const arm = join(dir, "arm");
-    const x64 = join(dir, "x64");
-    execFileSync("clang", ["-arch", "arm64", source, "-o", arm]);
-    execFileSync("clang", ["-arch", "x86_64", source, "-o", x64]);
-
-    const out = prepareSidecar(["--universal", arm, x64, "--out", dir]);
-
-    assert.equal(out, join(dir, "arabicbasic-universal-apple-darwin"));
-    // each compile of the universal build looks for its own architecture's sidecar
-    assert.ok(existsSync(join(dir, "arabicbasic-aarch64-apple-darwin")));
-    assert.ok(existsSync(join(dir, "arabicbasic-x86_64-apple-darwin")));
-    assert.match(execFileSync("lipo", ["-archs", join(dir, "arabicbasic-x86_64-apple-darwin")], { encoding: "utf8" }), /^x86_64\s*$/);
-    const archs = execFileSync("lipo", ["-archs", out], { encoding: "utf8" });
-    assert.match(archs, /arm64/);
-    assert.match(archs, /x86_64/);
-    execFileSync("codesign", ["--verify", out]); // signed, so Apple Silicon will run it
-    assert.equal(execFileSync(out, { encoding: "utf8" }).trim(), "hi");
-  });
 });
 
 describe("what ships next to the program", () => {
   it("is bundled as resources on macOS and Windows, so the app finds it beside itself", () => {
-    const config = shareConfig({ share: "/stage/share", platform: "darwin", target: "universal-apple-darwin" });
+    const config = shareConfig({ share: "/stage/share", platform: "darwin", target: "aarch64-apple-darwin" });
 
     assert.deepEqual(config, {
       bundle: { resources: { "/stage/share/examples": "examples", "/stage/share/docs": "docs" } },

@@ -34,10 +34,10 @@ describe("collect", () => {
   });
 
   it("finds a disk image and a Windows setup program", () => {
-    const dmg = collect(options(tree({ "universal-apple-darwin/release/bundle/dmg/ArabicBASIC_0.8.1_universal.dmg": "d" }), "macos-universal"));
+    const dmg = collect(options(tree({ "aarch64-apple-darwin/release/bundle/dmg/ArabicBASIC_0.8.1_aarch64.dmg": "d" }), "macos-arm64"));
     const exe = collect(options(tree({ "release/bundle/nsis/ArabicBASIC_0.8.1_x64-setup.exe": "e" }), "windows-x64-setup"));
 
-    assert.ok(dmg.endsWith("ArabicBASIC-Desktop-0.8.1-macos-universal.dmg"));
+    assert.ok(dmg.endsWith("ArabicBASIC-Desktop-0.8.1-macos-arm64.dmg"));
     assert.ok(exe.endsWith("ArabicBASIC-Desktop-0.8.1-windows-x64-setup.exe"));
   });
 
