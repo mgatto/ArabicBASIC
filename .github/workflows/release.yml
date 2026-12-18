@@ -593,11 +593,11 @@ jobs:
           deb="$(ls dist/*.deb)"
           dpkg-deb --info "$deb"
           dpkg-deb --contents "$deb" | tee contents.txt
-          grep -E ' \./usr/bin/arabicbasic$' contents.txt
-          grep -E ' \./usr/bin/arabicbasic-desktop$' contents.txt
+          grep -E ' (\./)?usr/bin/arabicbasic$' contents.txt
+          grep -E ' (\./)?usr/bin/arabicbasic-desktop$' contents.txt
           grep -E '\.desktop$' contents.txt
-          grep -E ' \./usr/share/arabicbasic/docs/index\.html$' contents.txt
-          grep -E ' \./usr/share/arabicbasic/examples/HELLO_Ar\.bas$' contents.txt
+          grep -E ' (\./)?usr/share/arabicbasic/docs/index\.html$' contents.txt
+          grep -E ' (\./)?usr/share/arabicbasic/examples/HELLO_Ar\.bas$' contents.txt
           dpkg-deb --field "$deb" Version | grep -F "$VERSION"
           sudo apt-get install -y "./$deb"
           arabicbasic --version | grep -F "$VERSION"
