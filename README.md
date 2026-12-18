@@ -23,8 +23,8 @@ Download an installer from the [latest release](https://github.com/mgatto/Arabic
   - **macOS:** `ArabicBASIC-Desktop-<version>-macos-arm64.dmg` (Apple Silicon only). It does not put the `arabicbasic` command on the PATH; install the `.pkg` below as well for that.
   - **Windows:** `ArabicBASIC-Desktop-<version>-windows-x64-setup.exe`.
   - **Linux:** `ArabicBASIC-Desktop-<version>-linux-amd64.deb` or `-linux-arm64.deb` (Ubuntu 24.04 or newer, Debian 13 or newer). It also installs the `arabicbasic` command.
-  - Until the apps are signed they are not trusted by the system: on macOS right-click > **Open** the first time; on Windows choose **More info**, then **Run anyway**.
-- **Command line only, macOS:** `ArabicBASIC-<version>-macos-arm64.pkg` (Apple Silicon only). Until the installer is signed with an Apple Developer ID, right-click the downloaded file and choose **Open** the first time.
+  - The macOS app is signed with an Apple Developer ID and notarized, so it opens normally. The Windows installer is not signed: choose **More info**, then **Run anyway**.
+- **Command line only, macOS:** `ArabicBASIC-<version>-macos-arm64.pkg` (Apple Silicon only). It is signed with an Apple Developer ID and notarized.
 - **Command line only, Windows:** `ArabicBASIC-<version>-windows-x64-setup.exe`. The installer is intentionally unsigned for now: code-signing is planned once funding allows. Until then, Windows SmartScreen may show "Windows protected your PC"; choose **More info**, then **Run anyway**.
 
 **Verify your download.** Each release includes `sha256sums.txt`. Compare the hash of the file you downloaded with its line in that file:
