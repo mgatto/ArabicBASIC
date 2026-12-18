@@ -162,8 +162,8 @@ impl ProcessManager {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
 
         let tail = Arc::new(Mutex::new(VecDeque::<String>::new()));
-        spawn_stderr_reader(stderr, tail.clone());
-        spawn_reader(stdout, child.clone(), tail, sink);
+        let stderr_done = spawn_stderr_reader(stderr, tail.clone());
+        spawn_reader(stdout, child.clone(), tail, stderr_done, sink);
 
         let (outbox, inbox) = channel::<Vec<u8>>();
         spawn_writer(stdin, inbox);
@@ -236,7 +236,13 @@ fn end_after_grace(child: &Arc<Mutex<Child>>) {
     let _ = child.lock().unwrap().kill();
 }
 
-fn spawn_stderr_reader(mut stderr: impl Read + Send + 'static, tail: Arc<Mutex<VecDeque<String>>>) {
+/// Reads the helper's error output into `tail`. The returned receiver gets a message once the output
+/// has ended and every line is in `tail`, so the exit reason can include the last one.
+fn spawn_stderr_reader(
+    mut stderr: impl Read + Send + 'static,
+    tail: Arc<Mutex<VecDeque<String>>>,
+) -> std::sync::mpsc::Receiver<()> {
+    let (done, finished) = channel::<()>();
     thread::spawn(move || {
         let mut text = String::new();
         let mut buffer = [0u8; 4096];
@@ -258,13 +264,16 @@ fn spawn_stderr_reader(mut stderr: impl Read + Send + 'static, tail: Arc<Mutex<V
                 tail.push_back(text.clone());
             }
         }
+        let _ = done.send(());
     });
+    finished
 }
 
 fn spawn_reader(
     mut stdout: impl Read + Send + 'static,
     child: Arc<Mutex<Child>>,
     tail: Arc<Mutex<VecDeque<String>>>,
+    stderr_done: std::sync::mpsc::Receiver<()>,
     sink: Sink,
 ) {
     thread::spawn(move || {
@@ -295,6 +304,10 @@ fn spawn_reader(
             }
             thread::sleep(Duration::from_millis(20));
         };
+
+        // The error output ends when the process does, but this thread can get here first. Wait for
+        // it, for a moment only: a grandchild that keeps the pipe open must not hold up the report.
+        let _ = stderr_done.recv_timeout(Duration::from_millis(500));
 
         let reason = failure.or_else(|| match status {
             Some(status) if status.success() => None,
