@@ -75,7 +75,7 @@ shasum -a 256 target/ArabicBASIC-"$version"-jar-with-dependencies.jar
 
 ## 3. Release the desktop app locally
 
-The desktop app bundles the **native** `arabicbasic` binary as its sidecar. Native Image and the Tauri installer formats do not cross-compile: build each OS installer on that OS. The macOS installer is single-architecture unless you build the universal app from both arm64 and x64 native binaries.
+The desktop app bundles the **native** `arabicbasic` binary as its sidecar. Native Image and the Tauri installer formats do not cross-compile: build each OS installer on that OS. The macOS installers are Apple Silicon (arm64) only.
 
 ### Prerequisites
 
@@ -120,22 +120,22 @@ The build output is under `desktop/src-tauri/target/` (for example `release/bund
 To collect the result under the release filename in `dist/`:
 
 ```bash
-node scripts/collect.mjs --label macos-universal --out ../dist
+node scripts/collect.mjs --label macos-arm64 --out ../dist
 # Windows: --label windows-x64-setup
 # Linux x64: --label linux-amd64
 # Linux arm64: --label linux-arm64
 ```
 
-### macOS universal app
+### macOS app
 
-`npm run build` on an arm64 Mac makes an arm64 app. CI builds both native binaries and merges the app and sidecar into a universal build with:
+`npm run build` on an arm64 Mac makes the arm64 app. CI does the same from the native binary:
 
 ```bash
 cd desktop
-node scripts/build.mjs --universal ../native/native-macos-arm64/arabicbasic ../native/native-macos-x64/arabicbasic
+node scripts/build.mjs --target aarch64-apple-darwin --from ../native/arabicbasic
 ```
 
-Building the x64 native binary needs an Intel Mac (or an x64 GraalVM/toolchain of the same target); GraalVM Native Image cannot produce the other architecture from a single host. Use CI if you do not have both.
+There is no Intel macOS build: GraalVM 25.6 ships no Intel macOS release, so the native binary cannot be made for x86_64.
 
 ### Verify the local desktop build
 
@@ -168,9 +168,9 @@ The tag push is the normal path: the workflow creates the GitHub Release if it d
 | `verify` | Ensures a pushed tag is on `main`, reads the version from `pom.xml`, and checks the tag matches it. |
 | `native` | Builds the GraalVM native binary on macOS arm64/x64, Windows x64, Linux x64/arm64; compares native and JVM output, runs `protocol-smoke.py` and a piped-script check. |
 | `share` | Runs `scripts/stage-docs.mjs --out stage/share` from the committed user guide and samples. |
-| `package-macos` | Merges the two macOS binaries with `lipo`, builds `ArabicBASIC-<version>-macos-universal.pkg` (optional signing/notarization), verifies its contents and checks the bundled samples/guide. |
+| `package-macos` | Builds `ArabicBASIC-<version>-macos-arm64.pkg` from the arm64 binary (optional signing/notarization), verifies its contents and checks the bundled samples/guide. |
 | `package-windows` | Builds `ArabicBASIC-<version>-windows-x64-setup.exe` with Inno Setup (optional Authenticode), silent-installs it and verifies the bundled samples/guide and PATH entry. |
-| `package-desktop` | One job per platform: macOS universal `.dmg`, Windows x64 setup `.exe`, Linux x64 `.deb`, Linux arm64 `.deb`. Builds the web page, bundles the native sidecar and `stage/share`, runs `tauri build`, then verifies the package/app (signature/architectures, installed interpreter, samples/guide, `.deb` dependencies). |
+| `package-desktop` | One job per platform: macOS arm64 `.dmg`, Windows x64 setup `.exe`, Linux x64 `.deb`, Linux arm64 `.deb`. Builds the web page, bundles the native sidecar and `stage/share`, runs `tauri build`, then verifies the package/app (signature/architectures, installed interpreter, samples/guide, `.deb` dependencies). |
 | `desktop-selftest` | Builds and runs the self-test app inside each platform's real web view (Linux under `xvfb`). Currently **non-blocking**; results are in the job summary. |
 | `publish` | Downloads all `installer-*` artifacts, creates the release for a tag push if missing, writes `sha256sums.txt`, and uploads everything with `gh release upload --clobber`. |
 
@@ -178,7 +178,7 @@ The `publish` job runs for tag pushes, published releases, and manual dispatch w
 
 ### What CI produces
 
-- **Release assets:** the CLI installers (`ArabicBASIC-<version>-macos-universal.pkg`, `ArabicBASIC-<version>-windows-x64-setup.exe`), the desktop installers (`ArabicBASIC-Desktop-<version>-...`), and `sha256sums.txt`.
+- **Release assets:** the CLI installers (`ArabicBASIC-<version>-macos-arm64.pkg`, `ArabicBASIC-<version>-windows-x64-setup.exe`), the desktop installers (`ArabicBASIC-Desktop-<version>-...`), and `sha256sums.txt`.
 - **Workflow artifacts only:** `ci-jar` (fat JAR, retention 1 day), `native-*`, `share`, `installer-*` (downloaded by `publish`), usable from the Actions run page or `gh run download <run-id>`.
 - **Not produced:** a release-attached JAR, an `.rpm`/AppImage/tar.gz CLI, or an ARM Windows build.
 

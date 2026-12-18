@@ -6,14 +6,14 @@ ArabicBASIC builds a standalone native executable with **GraalVM Native Image** 
 
 | Platform | Artifact | Built from |
 |----------|----------|------------|
-| macOS | `ArabicBASIC-<version>-macos-universal.pkg` (arm64 + x64 merged with `lipo`) | `macos-latest` + `macos-15-intel` |
+| macOS (Apple Silicon only) | `ArabicBASIC-<version>-macos-arm64.pkg` | `macos-latest` |
 | Windows | `ArabicBASIC-<version>-windows-x64-setup.exe` (Inno Setup) | `windows-latest` |
 
 **Desktop app** (see `desktop/README.md`):
 
 | Platform | Artifact | Notes |
 |----------|----------|-------|
-| macOS | `ArabicBASIC-Desktop-<version>-macos-universal.dmg` | one universal app; the helper inside is the `lipo` merge of both native binaries. Does **not** put `arabicbasic` on the PATH: use the `.pkg` for that |
+| macOS (Apple Silicon only) | `ArabicBASIC-Desktop-<version>-macos-arm64.dmg` | an arm64 app; the helper inside is the arm64 native binary. There is no Intel build: GraalVM 25.6 has no Intel macOS release. Does **not** put `arabicbasic` on the PATH: use the `.pkg` for that |
 | Windows | `ArabicBASIC-Desktop-<version>-windows-x64-setup.exe` (NSIS) | per-user install under `%LOCALAPPDATA%\ArabicBASIC`; Arabic and English installer |
 | Linux x86_64 | `ArabicBASIC-Desktop-<version>-linux-amd64.deb` | installs `/usr/bin/arabicbasic-desktop` (the app) **and** `/usr/bin/arabicbasic` (the CLI), plus a menu entry |
 | Linux arm64 | `ArabicBASIC-Desktop-<version>-linux-arm64.deb` | same, on `ubuntu-24.04-arm` |
@@ -97,9 +97,9 @@ Rebuild the native image and run `python3 scripts/protocol-smoke.py target/arabi
 1. `checks`: the whole of `ci.yml`, on the tagged commit.
 2. `verify`: the release tag must equal `v<pom version>` (or a `-prerelease` suffix of it); outputs the version.
 3. `native`: 5-runner matrix (macOS arm64 and x64, Windows x64, Linux x64 and arm64) with `graalvm/setup-graalvm` (**GraalVM Community Edition**, free of redistribution restrictions), `mvn -Pnative package`, then a smoke test (the native output is compared with the JAR on macOS and Linux), a piped-script check, and `scripts/protocol-smoke.py`, which drives `session` and `lsp` on the real binary.
-4. `package-macos`: `lipo` merge, `.pkg`, optional signing and notarization.
+4. `package-macos`: `.pkg` from the arm64 binary, optional signing and notarization.
 5. `package-windows`: Inno Setup installer, optional Authenticode signing, silent-install check.
-6. `package-desktop`: one job per platform (macOS universal, Windows x64, Linux x64, Linux arm64). Each builds the web page, bundles the native binary as the sidecar, runs `tauri build`, and then **verifies the result**: the `.deb` contents, installing it and running the installed `arabicbasic`; the `.app`'s signature, both architectures, and the `.dmg`; on Windows, a silent install and that the app lands where `DesktopLauncher` looks for it.
+6. `package-desktop`: one job per platform (macOS arm64, Windows x64, Linux x64, Linux arm64). Each builds the web page, bundles the native binary as the sidecar, runs `tauri build`, and then **verifies the result**: the `.deb` contents, installing it and running the installed `arabicbasic`; the `.app`'s signature, both architectures, and the `.dmg`; on Windows, a silent install and that the app lands where `DesktopLauncher` looks for it.
 7. `desktop-selftest`: builds the self-test app and runs it inside the real web view of each platform (WKWebView, WebView2, WebKitGTK; Linux under `xvfb`). **Not blocking yet** (see below).
 8. `publish`: `sha256sums.txt`, then `gh release upload --clobber` to the release.
 

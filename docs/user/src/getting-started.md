@@ -7,10 +7,10 @@ Download an installer from the project's
 
 | You want | Download | Notes |
 |---|---|---|
-| The desktop app, macOS | `ArabicBASIC-Desktop-<version>-macos-universal.dmg` | Drag the app to Applications. |
+| The desktop app, macOS | `ArabicBASIC-Desktop-<version>-macos-arm64.dmg` | Apple Silicon Macs only. Drag the app to Applications. |
 | The desktop app, Windows | `ArabicBASIC-Desktop-<version>-windows-x64-setup.exe` | |
 | The desktop app, Linux | `ArabicBASIC-Desktop-<version>-linux-amd64.deb` (or `arm64`) | Also installs the `arabicbasic` command. |
-| The command line only, macOS | `ArabicBASIC-<version>-macos-universal.pkg` | Puts `arabicbasic` on the PATH. |
+| The command line only, macOS | `ArabicBASIC-<version>-macos-arm64.pkg` | Apple Silicon Macs only. Puts `arabicbasic` on the PATH. |
 | The command line only, Windows | `ArabicBASIC-<version>-windows-x64-setup.exe` | |
 
 The installers are not signed yet, so the first time you open one your system may warn you. On

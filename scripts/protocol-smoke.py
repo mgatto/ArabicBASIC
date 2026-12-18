@@ -455,6 +455,8 @@ def main():
         return 2
     # Arabic in the child's stderr must not crash the report on a console with a legacy code page.
     sys.stderr.reconfigure(errors="backslashreplace")
+    # The checks print Arabic text; a Windows console would otherwise encode stdout as cp1252.
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     command = sys.argv[1:]
     smoke_session(command)
     smoke_session_debug(command)

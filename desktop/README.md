@@ -37,7 +37,7 @@ Needs Node 22+, Rust (stable, 1.85+) and the interpreter built in the repository
 | Install | `npm ci` and, in `ui/`, `npm ci` |
 | Run with hot reload | `npm run dev` (uses a launcher for the fat JAR as the sidecar, so run `mvn -DskipTests package` first; no GraalVM needed) |
 | Release build (`.app` + `.dmg` on macOS, NSIS setup on Windows, `.deb` on Linux) | `npm run build` (needs the **native** binary: `mvn -Pnative -DskipTests package` with GraalVM CE 25, and the staged samples and guide: `node scripts/stage-docs.mjs` at the repository root, which needs `mdbook` and a commit; the version comes from `pom.xml`) |
-| Universal macOS app from two native binaries | `node scripts/build.mjs --universal <arm64 binary> <x64 binary>` (what CI does) |
+| macOS app from the native binary (what CI does) | `node scripts/build.mjs --target aarch64-apple-darwin --from <arm64 binary>` |
 | Another target | `node scripts/build.mjs --target <triple> --from <native binary>` |
 | Put the installer in `../dist/` | `node scripts/collect.mjs --label <platform>` |
 | Build-script tests | `npm run test:scripts` |

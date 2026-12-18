@@ -1,6 +1,6 @@
 // Copies the installer `tauri build` made into one folder under a name that says what it is.
 //
-//   node scripts/collect.mjs --label macos-universal --out ../dist
+//   node scripts/collect.mjs --label macos-arm64 --out ../dist
 //
 // The installer is found by what it is (.dmg, .deb or -setup.exe) under src-tauri/target, whatever
 // target subfolder the build used, and must be exactly one for the version in pom.xml. The result

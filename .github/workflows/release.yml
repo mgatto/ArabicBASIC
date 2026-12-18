@@ -4,10 +4,10 @@ name: Release
 # cross-compile), then wraps them in installers:
 #
 #   command line only (the interpreter, on the PATH)
-#     macOS     universal .pkg (arm64 + x64 merged with lipo)
+#     macOS     arm64 (Apple Silicon) .pkg
 #     Windows   Inno Setup .exe (x64)
 #   desktop app (the editor and REPL window, with the interpreter inside it)
-#     macOS     universal .dmg
+#     macOS     arm64 (Apple Silicon) .dmg
 #     Windows   .exe setup (x64)
 #     Linux     .deb for x86_64 and for arm64; it also puts `arabicbasic` on the PATH
 #
@@ -117,7 +117,6 @@ jobs:
       matrix:
         include:
           - { name: macos-arm64, os: macos-latest, exe: arabicbasic }
-          - { name: macos-x64, os: macos-15-intel, exe: arabicbasic }
           - { name: windows-x64, os: windows-latest, exe: arabicbasic.exe }
           # Built on Ubuntu 24.04, so the binary needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+).
           - { name: linux-x64, os: ubuntu-24.04, exe: arabicbasic }
@@ -227,7 +226,7 @@ jobs:
           if-no-files-found: error
 
   package-macos:
-    name: macOS universal .pkg
+    name: macOS arm64 .pkg
     needs: [verify, native, share]
     runs-on: macos-latest
     env:
@@ -265,7 +264,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: native-macos-*
+          name: native-macos-arm64
           path: native
 
       - uses: actions/download-artifact@v8
@@ -308,14 +307,13 @@ jobs:
           SHARE_DIR: stage/share
         run: |
           scripts/package-macos-pkg.sh "$VERSION" \
-            "dist/ArabicBASIC-$VERSION-macos-universal.pkg" \
-            native/native-macos-arm64/arabicbasic \
-            native/native-macos-x64/arabicbasic
+            "dist/ArabicBASIC-$VERSION-macos-arm64.pkg" \
+            native/arabicbasic
 
-      # Prove the package installs the universal binary and the PATH symlink.
+      # Prove the package installs the arm64 binary and the PATH symlink.
       - name: Verify package contents
         run: |
-          pkg="dist/ArabicBASIC-$VERSION-macos-universal.pkg"
+          pkg="dist/ArabicBASIC-$VERSION-macos-arm64.pkg"
           if [ "$REQUIRE_SIGNING" = "true" ]; then
             pkgutil --check-signature "$pkg" | tee sig.txt
             grep -q "Developer ID Installer" sig.txt
@@ -325,7 +323,7 @@ jobs:
           pkgutil --expand-full "$pkg" expanded
           exe="expanded/Payload/usr/local/lib/arabicbasic/arabicbasic"
           lipo -archs "$exe" | tee archs.txt
-          grep -q arm64 archs.txt && grep -q x86_64 archs.txt
+          grep -qx arm64 archs.txt
           test -L expanded/Payload/usr/local/bin/arabicbasic
           "$exe" --version | grep -q "$VERSION"
           if [ "$REQUIRE_SIGNING" = "true" ]; then
@@ -439,7 +437,7 @@ jobs:
           if-no-files-found: error
 
   # The desktop app: a Tauri window around the web UI, with the native interpreter bundled inside as
-  # its helper. One job per platform; macOS builds a single universal app from both native binaries.
+  # its helper. One job per platform; macOS builds an arm64 (Apple Silicon) app.
   package-desktop:
     name: Desktop app (${{ matrix.name }})
     needs: [verify, native, share]
@@ -447,7 +445,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macos-universal, os: macos-latest, label: macos-universal }
+          - { name: macos-arm64, os: macos-latest, label: macos-arm64 }
           - { name: windows-x64, os: windows-latest, label: windows-x64-setup, triple: x86_64-pc-windows-msvc, native: native-windows-x64, exe: arabicbasic.exe }
           - { name: linux-x64, os: ubuntu-24.04, label: linux-amd64, triple: x86_64-unknown-linux-gnu, native: native-linux-x64, exe: arabicbasic }
           - { name: linux-arm64, os: ubuntu-24.04-arm, label: linux-arm64, triple: aarch64-unknown-linux-gnu, native: native-linux-arm64, exe: arabicbasic }
@@ -481,7 +479,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           if [ "$RUNNER_OS" = "macOS" ]; then
-            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+            rustup target add aarch64-apple-darwin
           fi
 
       - uses: Swatinem/rust-cache@v2
@@ -505,7 +503,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: runner.os == 'macOS'
         with:
-          pattern: native-macos-*
+          name: native-macos-arm64
           path: native
 
       - uses: actions/download-artifact@v8
@@ -564,7 +562,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if node scripts/build.mjs --universal ../native/native-macos-arm64/arabicbasic ../native/native-macos-x64/arabicbasic; then
+            if node scripts/build.mjs --target aarch64-apple-darwin --from ../native/arabicbasic; then
               exit 0
             fi
             echo "::warning::build attempt $attempt failed"
@@ -617,11 +615,11 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app="desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/ArabicBASIC.app"
+          app="desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/ArabicBASIC.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           for exe in arabicbasic-desktop arabicbasic; do
             lipo -archs "$app/Contents/MacOS/$exe" | tee archs.txt
-            grep -q arm64 archs.txt && grep -q x86_64 archs.txt
+            grep -qx arm64 archs.txt
           done
           "$app/Contents/MacOS/arabicbasic" --version | grep -F "$VERSION"
           # the samples and the guide are in the app's resources, where the program looks
