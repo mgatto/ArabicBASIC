@@ -130,9 +130,14 @@ jobs:
 
       # GraalVM Community Edition (GPLv2 + Classpath Exception): no restrictions on
       # redistributing the resulting binaries.
+      # Pinned to the 25.6 innovation release (JDK 25.0.5.1), not the 25.0 LTS line: GraalVM 25.0.x
+      # fails to build the image when classes from signed JARs (LSP4J's) are registered for
+      # reflection ("Type not found during analysis: X509CertInfo", oracle/graal#14806). It is fixed
+      # from 25.1. Bump this when a newer release is out; go back to `java-version: '25'` once the
+      # 25.0 line has the fix.
       - uses: graalvm/setup-graalvm@v1
         with:
-          java-version: '25'
+          version: '25.6'
           distribution: graalvm-community
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: maven

@@ -30,6 +30,8 @@ The desktop installers carry the version from `pom.xml` (`desktop/scripts/lib.mj
 
 Use a **GraalVM CE 25** JDK (the project's `.sdkmanrc` pins Temurin for normal work, so switch only for native builds):
 
+**Use an innovation release (25.1 or newer), not the 25.0 LTS line.** GraalVM 25.0.x cannot build the image: LSP4J's JARs are signed and its classes are registered for reflection, which fails with `Type not found during analysis: ... X509CertInfo` (oracle/graal#14806, fixed in 25.1). CI pins `version: '25.6'` in `release.yml` for the same reason.
+
 ```bash
 sdk install java 25.5.5.0+3-graalce   # answer "n" to "set as default"; check `sdk current java` afterwards
 export JAVA_HOME="$HOME/.sdkman/candidates/java/25.5.5.0+3-graalce"
