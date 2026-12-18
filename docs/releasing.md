@@ -148,7 +148,7 @@ Building the x64 native binary needs an Intel Mac (or an x64 GraalVM/toolchain o
 - The **Help → Documentation** and **Help → Open samples folder** items work only when the staged `docs/` and `examples/` were bundled.
 - Run the in-web-view self-test from `desktop/`: `npm run selftest` builds a debug self-test app from the native binary (or the JAR if there is no native binary) and runs it. On Linux, run it under `xvfb-run -a`. It cannot test native dialogs or menu clicks; use the manual checklist in [`../desktop/README.md`](../desktop/README.md#checked-by-hand).
 
-Signing is optional. Without Apple credentials the macOS app is ad-hoc signed and not notarized; Windows and Linux installers are unsigned. The Apple environment variables are listed in [`native-build-notes.md`](native-build-notes.md#signing); Tauri reads `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` and the notarization variables.
+On a release (tag push or published release) macOS signing and notarization are required and the macOS jobs fail without the Apple secrets; manual runs without them are ad-hoc signed and not notarized. Windows and Linux installers are unsigned. The Apple environment variables are listed in [`native-build-notes.md`](native-build-notes.md#signing); Tauri reads `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` and the notarization variables.
 
 ## 4. Release through CI
 

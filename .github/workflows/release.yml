@@ -18,9 +18,10 @@ name: Release
 #   - manual run: builds and uploads workflow artifacts; set `upload` (and a `tag`
 #     naming an existing release) to also attach them to that release
 #
-# Signing is optional. Each signing step runs only when its secrets exist, so
-# unsigned builds work today and signing needs no workflow change later. See
-# docs/native-build-notes.md for the secret names.
+# macOS signing and notarization are REQUIRED on a tag push or a published release: the macOS
+# jobs fail if an Apple secret is missing or notarization is not accepted. Manual runs stay
+# optional (without the secrets they are ad-hoc signed). Windows signing is optional: its step
+# runs only when its secrets exist. See docs/native-build-notes.md for the secret names.
 on:
   push:
     tags:
@@ -229,10 +230,33 @@ jobs:
       APPLE_APP_CERT_P12_BASE64: ${{ secrets.APPLE_APP_CERT_P12_BASE64 }}
       APPLE_INSTALLER_CERT_P12_BASE64: ${{ secrets.APPLE_INSTALLER_CERT_P12_BASE64 }}
       APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+      APPLE_INSTALLER_CERT_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERT_PASSWORD }}
+      # a tag push or a published release must ship signed and notarized
+      REQUIRE_SIGNING: ${{ github.event_name == 'push' || github.event_name == 'release' }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - name: Require Apple signing secrets
+        if: env.REQUIRE_SIGNING == 'true'
+        env:
+          APPLE_APP_SIGN_IDENTITY: ${{ secrets.APPLE_APP_SIGN_IDENTITY }}
+          APPLE_INSTALLER_SIGN_IDENTITY: ${{ secrets.APPLE_INSTALLER_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          missing=""
+          for v in APPLE_APP_CERT_P12_BASE64 APPLE_INSTALLER_CERT_P12_BASE64 APPLE_CERT_PASSWORD \
+                   APPLE_INSTALLER_CERT_PASSWORD APPLE_APP_SIGN_IDENTITY APPLE_INSTALLER_SIGN_IDENTITY \
+                   APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::A release must be signed and notarized, but these secrets are missing:$missing"
+            exit 1
+          fi
 
       - uses: actions/download-artifact@v8
         with:
@@ -253,11 +277,14 @@ jobs:
           security create-keychain -p "$keychain_pw" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$keychain_pw" "$keychain"
+          # each certificate was exported with its own password
           for name in APP INSTALLER; do
             var="APPLE_${name}_CERT_P12_BASE64"
+            if [ "$name" = APP ]; then pw="$APPLE_CERT_PASSWORD"; else pw="$APPLE_INSTALLER_CERT_PASSWORD"; fi
             printf '%s' "${!var}" | base64 --decode > "$RUNNER_TEMP/$name.p12"
-            security import "$RUNNER_TEMP/$name.p12" -k "$keychain" -P "$APPLE_CERT_PASSWORD" \
+            security import "$RUNNER_TEMP/$name.p12" -k "$keychain" -P "$pw" \
               -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/pkgbuild
+            rm -f "$RUNNER_TEMP/$name.p12"
           done
           security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_pw" "$keychain"
           existing="$(security list-keychains -d user | tr -d '"')"
@@ -284,12 +311,23 @@ jobs:
       - name: Verify package contents
         run: |
           pkg="dist/ArabicBASIC-$VERSION-macos-universal.pkg"
+          if [ "$REQUIRE_SIGNING" = "true" ]; then
+            pkgutil --check-signature "$pkg" | tee sig.txt
+            grep -q "Developer ID Installer" sig.txt
+            xcrun stapler validate "$pkg"
+            spctl --assess --type install --verbose=2 "$pkg"
+          fi
           pkgutil --expand-full "$pkg" expanded
           exe="expanded/Payload/usr/local/lib/arabicbasic/arabicbasic"
           lipo -archs "$exe" | tee archs.txt
           grep -q arm64 archs.txt && grep -q x86_64 archs.txt
           test -L expanded/Payload/usr/local/bin/arabicbasic
           "$exe" --version | grep -q "$VERSION"
+          if [ "$REQUIRE_SIGNING" = "true" ]; then
+            codesign -dvv "$exe" 2>&1 | tee csig.txt
+            grep -q "Authority=Developer ID Application" csig.txt
+            grep -q "flags=.*runtime" csig.txt
+          fi
           # the samples and the guide sit next to the executable, where the program looks
           test -f expanded/Payload/usr/local/lib/arabicbasic/docs/index.html
           test -f expanded/Payload/usr/local/lib/arabicbasic/examples/HELLO_Ar.bas
@@ -411,6 +449,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.verify.outputs.version }}
+      # a tag push or a published release must ship signed and notarized (macOS)
+      REQUIRE_SIGNING: ${{ github.event_name == 'push' || github.event_name == 'release' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -496,9 +536,15 @@ jobs:
                 echo "APPLE_PASSWORD=$NOTARY_PASSWORD"
               } >> "$GITHUB_ENV"
               echo "NOTARIZED=true" >> "$GITHUB_ENV"
+            elif [ "$REQUIRE_SIGNING" = "true" ]; then
+              echo "::error::A release must be notarized, but APPLE_ID, APPLE_TEAM_ID or APPLE_APP_PASSWORD is missing"
+              exit 1
             else
               echo "::warning::Signing without notarization: the Apple ID secrets are missing"
             fi
+          elif [ "$REQUIRE_SIGNING" = "true" ]; then
+            echo "::error::A release must be signed, but APPLE_APP_CERT_P12_BASE64, APPLE_CERT_PASSWORD or APPLE_APP_SIGN_IDENTITY is missing"
+            exit 1
           else
             # "-" is an ad-hoc signature: Apple Silicon needs some signature to run the app at all
             echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
@@ -578,7 +624,15 @@ jobs:
           test -f "$app/Contents/Resources/examples/HELLO_Ar.bas"
           "$app/Contents/MacOS/arabicbasic" examples | grep -F HELLO_Ar.bas
           "$app/Contents/MacOS/arabicbasic" docs | grep -F index.html
+          if [ "$REQUIRE_SIGNING" = "true" ] && [ "${NOTARIZED:-}" != "true" ]; then
+            echo "::error::release build was not notarized"; exit 1
+          fi
           if [ "${NOTARIZED:-}" = "true" ]; then
+            for exe in arabicbasic-desktop arabicbasic; do
+              codesign -dvv "$app/Contents/MacOS/$exe" 2>&1 | tee csig.txt
+              grep -q "Authority=Developer ID Application" csig.txt
+              grep -q "flags=.*runtime" csig.txt
+            done
             xcrun stapler validate "$app"
             spctl --assess --type execute --verbose=2 "$app"
           fi

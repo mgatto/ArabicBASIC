@@ -86,8 +86,21 @@ if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ] && [ -n "${APPLE_APP_PA
         echo "$0: notarization requires APPLE_INSTALLER_SIGN_IDENTITY" >&2
         exit 1
     fi
+    # notarytool can exit 0 when Apple rejects the package, so read the verdict from its output.
+    result="$work/notary.json"
     xcrun notarytool submit "$out" \
-        --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+        --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
+        --wait --output-format json > "$result" || true
+    cat "$result"
+    id=$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$result" | head -n 1)
+    if ! grep -q '"status"[[:space:]]*:[[:space:]]*"Accepted"' "$result"; then
+        echo "$0: notarization was not accepted" >&2
+        if [ -n "$id" ]; then
+            xcrun notarytool log "$id" \
+                --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" >&2 || true
+        fi
+        exit 1
+    fi
     xcrun stapler staple "$out"
 fi
 

@@ -118,6 +118,6 @@ It cannot test native dialogs, menu clicks or the close prompt: those are checke
   `docs/native-build-notes.md`). The `.deb` and NSIS builds were configured from the documentation and
   verified in CI steps, but not built on a machine of that kind: there is no Linux or Windows machine
   here.
-- Code signing: macOS is ad-hoc signed without secrets, and notarized with them; Windows is unsigned.
+- Code signing: macOS is signed and notarized on every release (the build fails without the secrets), and ad-hoc signed on manual runs without them; Windows is unsigned.
 - The app icon is a placeholder cut from `media/arabicbasic.png`.
 - No auto-update.

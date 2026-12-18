@@ -109,7 +109,7 @@ Typical flow after `./mvnw -Prelease process-resources` and `git push --follow-t
 
 ## Signing
 
-Both signing paths are optional. Without secrets, the workflow still produces installers, just unsigned.
+**macOS signing and notarization are required for a release** (a tag push or a published GitHub Release): the macOS jobs fail if an Apple secret is missing or Apple does not accept the notarization. Manual `workflow_dispatch` runs stay optional and fall back to an ad-hoc signature. Windows signing is optional: without its secrets the installer is unsigned.
 
 **The desktop app reuses the same secrets.** On macOS, `package-desktop` hands `APPLE_APP_CERT_P12_BASE64`, `APPLE_CERT_PASSWORD` and `APPLE_APP_SIGN_IDENTITY` to Tauri (as `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY`), which signs the app and the helper inside it with the hardened runtime, and, when `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` exist too, notarizes and staples it. The `.dmg` itself is not signed separately. With no secrets the app is **ad-hoc signed**: Apple Silicon needs some signature to run it, but a downloaded app that is not notarized is quarantined by Gatekeeper, and users must right-click > Open the first time. The Windows desktop installer is **unsigned** (SmartScreen applies, as for the CLI installer); the `signtool` steps below only cover the Inno Setup installer and would need adding to `package-desktop` the same way. The `.deb` is unsigned.
 
@@ -122,14 +122,15 @@ Installers need **two** certificates from the Apple Developer portal: *Developer
 |--------|-------|
 | `APPLE_APP_CERT_P12_BASE64` | `base64 -i app.p12` |
 | `APPLE_INSTALLER_CERT_P12_BASE64` | `base64 -i installer.p12` |
-| `APPLE_CERT_PASSWORD` | password used when exporting both `.p12` files |
+| `APPLE_CERT_PASSWORD` | password used when exporting the Application `.p12` |
+| `APPLE_INSTALLER_CERT_PASSWORD` | password used when exporting the Installer `.p12` (each file has its own) |
 | `APPLE_APP_SIGN_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
 | `APPLE_INSTALLER_SIGN_IDENTITY` | e.g. `Developer ID Installer: Your Name (TEAMID)` |
 | `APPLE_ID` | Apple ID email |
 | `APPLE_TEAM_ID` | 10-character team ID |
 | `APPLE_APP_PASSWORD` | app-specific password from appleid.apple.com |
 
-With all of them set, `scripts/package-macos-pkg.sh` signs with the hardened runtime, signs the `.pkg`, submits it to `notarytool --wait`, and staples the ticket. Without them the binary is ad-hoc signed (required on Apple Silicon after `lipo`), and users must right-click > Open the downloaded `.pkg` once. If notarization rejects the binary, check whether it needs a hardened-runtime entitlement.
+With all of them set, `scripts/package-macos-pkg.sh` signs with the hardened runtime, signs the `.pkg`, submits it to `notarytool --wait`, and staples the ticket. `package-macos-pkg.sh` reads the verdict from `notarytool`'s JSON output and fails, printing the notary log, unless the status is `Accepted`. On a release the job then checks the signature, the stapled ticket and `spctl`. Without the secrets (manual runs only) the binary is ad-hoc signed (required on Apple Silicon after `lipo`), and users must right-click > Open the downloaded `.pkg` once. If notarization rejects the binary, check whether it needs a hardened-runtime entitlement.
 
 ### Windows
 
