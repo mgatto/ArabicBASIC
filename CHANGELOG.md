@@ -1,3 +1,9 @@
+## [v0.9.1](https://github.com/mgatto/ArabicBASIC/compare/v0.9.0...v0.9.1) (2026-12-17)
+
+### Bug Fixes
+
+* **desktop:** include the helper's last error line in its exit reason reliably ([7c3e84fdb344d67](https://github.com/mgatto/ArabicBASIC/commit/7c3e84fdb344d67e99b5212553fff81c9431a2e9))
+
 ## [v0.9.0](https://github.com/mgatto/ArabicBASIC/compare/v0.8.1...v0.9.0) (2026-12-17)
 
 ### Breaking Changes
